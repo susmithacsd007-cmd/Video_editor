@@ -8,6 +8,7 @@ class Projects:
     def __init__(self, directory: Path):
         directory.mkdir(parents=True, exist_ok=True)
         self.path = directory / "projects.sqlite"
+        self.query("CREATE TABLE IF NOT EXISTS reports(asset TEXT PRIMARY KEY, result TEXT NOT NULL)")
         self.query("""CREATE TABLE IF NOT EXISTS projects(
             id TEXT PRIMARY KEY, name TEXT NOT NULL, aspect TEXT NOT NULL,
             created_at TEXT DEFAULT CURRENT_TIMESTAMP, revision INTEGER DEFAULT 0,

@@ -112,3 +112,21 @@ Generate the local Windows speech fixture before running the tests. Use an Engli
     node_modules\.bin\playwright.cmd test --workers=1
 
 The controlled fixture has a 5-second cut and two identical spoken phrases. Additional local checks used [OpenCV street footage](https://github.com/opencv/opencv/blob/4.x/samples/data/vtest.avi) and [Whisper speech test audio](https://github.com/openai/whisper/blob/main/tests/jfk.flac) combined for testing. These files are not distributed. A continuous 795-frame sample produced one scene. Controlled frame shifts and Gaussian blur triggered the corresponding estimates. These checks do not measure accuracy across arbitrary footage.
+
+## Phase 4 • Suggested cuts
+
+Analyse a source and add it with + Video. If the video was on the timeline before analysis finished, click Refresh suggestions. Proposals exist only for complete candidate ranges inside a video clip. A scene change alone never suggests removing content.
+
+Review each card's file and media ID, source range, timeline position, duration, reason and confidence. Preview cut plays the proposed removal from the source proxy. Approve or reject one card, or select a group and apply one decision. Select all includes every pending card across the project. A batch is a single history entry. Undo and redo restore the clips and review decisions together.
+
+Approval removes the selected source intervals and shifts later video earlier by the duration removed. Separate audio and captions remain anchored and can need realignment. Rejection hides a proposal on that occurrence. Another copy of the same source is reviewed independently. Both actions persist. Source bytes stay unchanged.
+
+Quiet intervals and voice gaps must last at least 1.2 seconds. Both retain 150 ms on each edge. Detected speech and transcript overlaps suppress pause cuts. High confidence means agreement between silence and voice gap evidence, medium means silence alone, and low means an inferred gap or a possible repeat, blur or shake. These categories describe evidence, not creative value. Review low confidence ranges for important speech or intentional motion.
+
+GET /api/projects/{key}/timeline returns pending suggestions with microsecond timestamps. POST to that URL with the returned revision, action approve or reject and suggestions containing an array of selected IDs. Use fresh IDs after every decision. The server reconstructs valid operations from the saved analysis and current clip references inside the edit transaction. Stale selections return 409. Duplicate IDs, overlapping removals and emptying a whole clip return 422. Refresh before retrying. A changed report can generate new proposals. Select at most 500 per request.
+
+Run after the Phase 3 fixture and model setup.
+
+    .venv\Scripts\python -m unittest -v test_suggestions test_foundation test_media test_timeline test_analysis
+    npm.cmd run build
+    node_modules\.bin\playwright.cmd test --workers=1

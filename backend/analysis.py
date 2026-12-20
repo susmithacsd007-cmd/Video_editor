@@ -54,8 +54,6 @@ def analyze(folder, asset, update):
 
 def routes(store):
     api = APIRouter(prefix="/api/projects/{key}/media/{asset_id}/analysis")
-    store.query("""CREATE TABLE IF NOT EXISTS reports(
-        asset TEXT PRIMARY KEY, result TEXT NOT NULL)""")
     running = {}
 
     def read(asset_id):

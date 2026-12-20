@@ -2,6 +2,7 @@ import {useEffect,useState,useRef,type ReactNode} from 'react'
 import {Undo2,Redo2,Scissors,Copy,Trash2,ChevronLeft,ChevronRight} from 'lucide-react'
 import type {components} from './schema'
 import './timeline.css'
+import {Suggestions} from './Suggestions'
 
 type Model=components['schemas']
 type Clip=Model['Clip']
@@ -74,10 +75,10 @@ export function Editor({base,assets,source,children}:{base:string,assets:Asset[]
       if(!response.ok)throw Error(typeof data.detail==='string'?data.detail:'Check your edit values.')
       const next:Model['State']=data
       set(next)
-      if(action){
+      if(action&&action!=='reject'){
         const rows=next.timeline.clips
         const fresh=rows.filter(c=>!clips.some(v=>v.id===c.id))
-        const focus=fresh.at(-1)||rows.find(c=>c.id===id)
+        const focus=(action==='approve'?fresh[0]:fresh.at(-1))||rows.find(c=>c.id===id)
         pick(focus?.id||'')
         seek(focus?.start??Math.min(time,Math.max(0,...rows.map(end))))
         view(true)
@@ -124,6 +125,10 @@ export function Editor({base,assets,source,children}:{base:string,assets:Asset[]
         <label className="ml-auto">Zoom<input type="range" min="3" max="180" value={zoom} onChange={e=>scale(+e.target.value)}/></label>
       </div>
       {error&&<p role="alert">{error}</p>}
+      {state&&<Suggestions key={state.revision+':'+state.suggestions.map(s=>s.id).join(',')}
+        items={state.suggestions} assets={assets} busy={busy}
+        refresh={()=>send()} stop={()=>{play(false);view(true)}}
+        decide={(action,suggestions)=>send(action,{suggestions})}/>}
       <div className="flex my-3">
         <div className="lanes">{state?.timeline.tracks.map(t=><div key={t}>{t}</div>)}</div>
         <div className="overflow-x-auto grow">

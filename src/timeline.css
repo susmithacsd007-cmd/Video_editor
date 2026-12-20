@@ -17,4 +17,10 @@
 .needle{pointer-events:none;position:absolute;top:0;bottom:0;width:2px;background:#ff826a}
 .needle:before{content:'';position:absolute;border:6px solid transparent;border-top:10px solid #ff826a;left:-5px}
 .timeline summary{margin-top:16px;color:#bfc1c5;cursor:pointer}
+.review{min-width:0;margin:16px 0;padding:14px;background:#121416;border-radius:12px}
+.review p,.review span{font-size:12px;overflow-wrap:anywhere}
+.review strong{color:#ccfc70}
+.proposal{border-top:1px solid #303438;margin-top:12px;padding:12px 0 2px}
+.proposal input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:#ccfc70}
+.proposal .tools button:nth-child(2){background:#ccfc70;color:#182116}
 

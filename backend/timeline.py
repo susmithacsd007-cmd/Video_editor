@@ -7,6 +7,7 @@ from uuid import uuid4
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
+from .suggestions import Suggestion, proposals, decide
 
 Lane = Literal["video", "audio", "caption"]
 LANES = ["video", "audio", "caption"]
@@ -14,6 +15,7 @@ LANES = ["video", "audio", "caption"]
 
 class Clip(BaseModel):
     id: str
+    origin: str = ""
     media: str
     track: Lane
     start: int
@@ -34,7 +36,8 @@ class Timeline(BaseModel):
 class Command(BaseModel):
     revision: int
     action: Literal["add", "split", "trim", "move", "earlier", "later", "duplicate",
-                    "delete", "caption", "undo", "redo"]
+                    "delete", "caption", "undo", "redo", "approve", "reject"]
+    suggestions: list[str] = Field(default_factory=list, max_length=500)
     target: str = ""
     track: Lane = "video"
     position: int = Field(default=0, ge=0, le=86400000000, strict=True)
@@ -51,6 +54,7 @@ class History(BaseModel):
 
 
 class State(BaseModel):
+    suggestions: list[Suggestion]
     timeline: Timeline
     revision: int
     history: list[History]
@@ -79,6 +83,7 @@ def edit(timeline, cmd, assets):
         if action == "split":
             require(c.start < cmd.position < c.end, "Split inside the selected clip.")
             cut = c.source_in + cmd.position - c.start
+            c.origin = c.origin or c.id
             right = c.model_copy(update=dict(id=uuid4().hex, source_in=cut, start=cmd.position))
             c.source_out = cut
             clips.remove(c)
@@ -98,13 +103,17 @@ def edit(timeline, cmd, assets):
             right.start = left.start
             left.start = right.end + gap
         elif action == "duplicate":
-            clips.append(c.model_copy(update=dict(id=uuid4().hex, start=lane[-1].end)))
+            clips.append(c.model_copy(update=dict(id=uuid4().hex, origin="", start=lane[-1].end)))
         elif action == "delete":
             clips.remove(c)
         elif action == "caption":
             require(c.track == "caption", "Choose a caption.")
             c.text = cmd.text.strip()
 
+    validate(clips, assets)
+
+
+def validate(clips, assets):
     clips.sort(key=lambda v: (LANES.index(v.track), v.start))
     ends = {}
     for item in clips:
@@ -146,17 +155,24 @@ def routes(store):
                 else:
                     before = timeline.model_dump_json()
                     assets = {a["id"]: a for a in store.library(key)}
-                    edit(timeline, cmd, assets)
-                    require(before != timeline.model_dump_json(), "No change.")
+                    target = cmd.target
+                    if cmd.action in ("approve","reject"):
+                        target = decide(db,key,timeline,cmd)
+                        validate(timeline.clips,assets)
+                    else:
+                        edit(timeline, cmd, assets)
+                    require(cmd.action=="reject" or before != timeline.model_dump_json(), "No change.")
                     db.execute("DELETE FROM edits WHERE project=? AND applied=0", (key,))
                     db.execute("INSERT INTO edits(project,action,target,previous,following) VALUES(?,?,?,?,?)",
-                               (key, cmd.action, cmd.target, before, timeline.model_dump_json()))
+                               (key, cmd.action, target, before, timeline.model_dump_json()))
                 rev += 1
                 db.execute("UPDATE projects SET revision=?,state_json=? WHERE id=?",
                            (rev, timeline.model_dump_json(), key))
             history = db.execute("SELECT action,target,created,applied FROM edits WHERE project=? ORDER BY id",
                                  (key,)).fetchall()
-            return State(timeline=timeline, revision=rev, history=[dict(h) for h in history])
+            suggestions=[s for s,_ in proposals(db,key,timeline,rev).values()]
+            return State(timeline=timeline, revision=rev, history=[dict(h) for h in history],
+                         suggestions=suggestions)
 
     @api.get("")
     def read(key: str) -> State:

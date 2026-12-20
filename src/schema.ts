@@ -186,6 +186,11 @@ export interface components {
         Clip: {
             /** Id */
             id: string;
+            /**
+             * Origin
+             * @default
+             */
+            origin: string;
             /** Media */
             media: string;
             /**
@@ -213,7 +218,9 @@ export interface components {
              * Action
              * @enum {string}
              */
-            action: "add" | "split" | "trim" | "move" | "earlier" | "later" | "duplicate" | "delete" | "caption" | "undo" | "redo";
+            action: "add" | "split" | "trim" | "move" | "earlier" | "later" | "duplicate" | "delete" | "caption" | "undo" | "redo" | "approve" | "reject";
+            /** Suggestions */
+            suggestions?: string[];
             /**
              * Target
              * @default
@@ -366,11 +373,43 @@ export interface components {
         };
         /** State */
         State: {
+            /** Suggestions */
+            suggestions: components["schemas"]["Suggestion"][];
             timeline: components["schemas"]["Timeline"];
             /** Revision */
             revision: number;
             /** History */
             history: components["schemas"]["History"][];
+        };
+        /** Suggestion */
+        Suggestion: {
+            /** Id */
+            id: string;
+            /** Media */
+            media: string;
+            /** Clip */
+            clip: string;
+            /** Start */
+            start: number;
+            /** End */
+            end: number;
+            /** Timeline Start */
+            timeline_start: number;
+            /**
+             * Operation
+             * @default ripple_cut
+             * @constant
+             */
+            operation: "ripple_cut";
+            /** Reason */
+            reason: string;
+            /**
+             * Confidence
+             * @enum {string}
+             */
+            confidence: "low" | "medium" | "high";
+            /** Preview */
+            preview: string;
         };
         /** Timeline */
         Timeline: {
