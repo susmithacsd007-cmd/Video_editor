@@ -56,23 +56,23 @@ export function Library({project,close}:{project:Project,close:()=>void}){
     <main className="grid gap-6 py-9 md:grid-cols-[300px_minmax(0,1fr)]">
       <aside className="min-w-0">
         <h2>Media <span>{assets.length}</span></h2>
-        <input hidden ref={input} type="file" multiple accept=".mp4,.mov,.webm,.mkv,.m4v"
+        <input hidden ref={input} type="file" multiple accept=".mp4,.mov,.webm,.mkv,.m4v,.mp3,.m4a,.wav,.flac"
           onChange={e=>{add(Array.from(e.target.files||[]));e.target.value=''}}/>
         <button disabled={!!status} className="drop" onClick={()=>input.current?.click()}
           onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();add(Array.from(e.dataTransfer.files))}}>
           <UploadCloud/><strong aria-live="polite">{status||'Import videos'}</strong>
-          <span>Drop here or browse · 500 MiB each</span>
+          <span>Video or music · 500 MiB each</span>
         </button>
         {errors.map((s,i)=><p key={i} role="alert">{s}</p>)}
         {assets.map(a=><button key={a.id} className="asset" aria-pressed={clip?.id===a.id} onClick={()=>select(a)}>
-          <img alt="" src={base+'/'+a.id+'/thumb.jpg'}/>
+          {a.music?'♫':<img alt="" src={base+'/'+a.id+'/thumb.jpg'}/>}
           <div className="min-w-0 text-left"><div className="truncate" title={a.name}>{a.name}</div>
           <span>{a.duration.toFixed(2)} s · {a.width} × {a.height}</span></div>
         </button>)}
       </aside>
       <Editor key={project.id} base={base} assets={assets} source={clip}>
         <h2>Source preview</h2>
-        {clip?<><video ref={player} className="w-full aspect-video rounded-xl bg-black" key={clip.id} controls playsInline
+        {clip?.music?<><h3>{clip.name}</h3><audio controls src={base+'/'+clip.id+'/preview.mp4'}/></>:clip?<><video ref={player} className="w-full aspect-video rounded-xl bg-black" key={clip.id} controls playsInline
           onError={()=>report(['Playback failed. Reimport this video or try Chrome.'])}
           poster={base+'/'+clip.id+'/thumb.jpg'} src={base+'/'+clip.id+'/preview.mp4'}/>
           <h3 className="mt-5 break-all">{clip.name}</h3>

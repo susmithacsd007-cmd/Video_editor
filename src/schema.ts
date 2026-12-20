@@ -91,6 +91,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/projects/{key}/timeline/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Draft */
+        post: operations["draft_api_projects__key__timeline_draft_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/projects/{key}/media/{asset_id}/analysis": {
         parameters: {
             query?: never;
@@ -119,6 +136,75 @@ export interface paths {
         /** Image */
         get: operations["image_api_projects__key__media__asset_id__analysis__image__get"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{key}/renders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Render */
+        post: operations["render_api_projects__key__renders_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{key}/renders/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** File */
+        get: operations["file_api_projects__key__renders__token__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{key}/styles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Inspect */
+        get: operations["inspect_api_projects__key__styles_get"];
+        put?: never;
+        /** Add */
+        post: operations["add_api_projects__key__styles_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{key}/styles/{rid}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Annotate */
+        put: operations["annotate_api_projects__key__styles__rid__put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -182,8 +268,78 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** Annotation */
+        Annotation: {
+            /**
+             * Captions
+             * @default
+             */
+            captions: string;
+            /**
+             * Effects
+             * @default
+             */
+            effects: string;
+            /**
+             * Transitions
+             * @default
+             */
+            transitions: string;
+            /**
+             * Hook
+             * @default
+             */
+            hook: string;
+            /**
+             * Notes
+             * @default
+             */
+            notes: string;
+            /**
+             * Verification
+             * @default Unreviewed
+             * @enum {string}
+             */
+            verification: "Unreviewed" | "Reviewed by user";
+        };
+        /** Choice */
+        Choice: {
+            /** Style */
+            style: string;
+            /** Pace */
+            pace: number;
+            /**
+             * Opening
+             * @default keep
+             * @enum {string}
+             */
+            opening: "keep" | "speech" | "scene";
+            /**
+             * Captions
+             * @default keep
+             * @enum {string}
+             */
+            captions: "keep" | "style" | "plain";
+            /**
+             * Grade
+             * @default true
+             */
+            grade: boolean;
+            /**
+             * Join
+             * @default keep
+             * @enum {string}
+             */
+            join: "keep" | "cut" | "fade" | "dissolve";
+            /**
+             * Music
+             * @default
+             */
+            music: string;
+        };
         /** Clip */
         Clip: {
+            fx?: components["schemas"]["Properties"];
             /** Id */
             id: string;
             /**
@@ -218,7 +374,14 @@ export interface components {
              * Action
              * @enum {string}
              */
-            action: "add" | "split" | "trim" | "move" | "earlier" | "later" | "duplicate" | "delete" | "caption" | "undo" | "redo" | "approve" | "reject";
+            action: "add" | "split" | "trim" | "move" | "earlier" | "later" | "duplicate" | "delete" | "caption" | "undo" | "redo" | "approve" | "reject" | "properties" | "transcribe" | "creative";
+            choice?: components["schemas"]["Choice"] | null;
+            /**
+             * Token
+             * @default
+             */
+            token: string;
+            fx?: components["schemas"]["Properties"];
             /** Suggestions */
             suggestions?: string[];
             /**
@@ -303,6 +466,11 @@ export interface components {
             codec: string;
             /** Audio */
             audio: boolean;
+            /**
+             * Music
+             * @default false
+             */
+            music: boolean;
         };
         /** NewProject */
         NewProject: {
@@ -331,6 +499,128 @@ export interface components {
             created_at: string;
             /** Revision */
             revision: number;
+        };
+        /** Properties */
+        Properties: {
+            /**
+             * Brightness
+             * @default 0
+             */
+            brightness: number;
+            /**
+             * Contrast
+             * @default 1
+             */
+            contrast: number;
+            /**
+             * Saturation
+             * @default 1
+             */
+            saturation: number;
+            /**
+             * Zoom
+             * @default 1
+             */
+            zoom: number;
+            /**
+             * Crop X
+             * @default 0
+             */
+            crop_x: number;
+            /**
+             * Crop Y
+             * @default 0
+             */
+            crop_y: number;
+            /**
+             * Rotation
+             * @default 0
+             * @enum {integer}
+             */
+            rotation: 0 | 90 | 180 | 270;
+            /**
+             * Fade In
+             * @default 0
+             */
+            fade_in: number;
+            /**
+             * Fade Out
+             * @default 0
+             */
+            fade_out: number;
+            /**
+             * Transition
+             * @default cut
+             * @enum {string}
+             */
+            transition: "cut" | "dissolve" | "fade";
+            /**
+             * Seconds
+             * @default 0.4
+             */
+            seconds: number;
+            /**
+             * Volume
+             * @default 1
+             */
+            volume: number;
+            /**
+             * Mute
+             * @default false
+             */
+            mute: boolean;
+            /**
+             * Audio In
+             * @default 0
+             */
+            audio_in: number;
+            /**
+             * Audio Out
+             * @default 0
+             */
+            audio_out: number;
+            /**
+             * Size
+             * @default 36
+             */
+            size: number;
+            /**
+             * Color
+             * @default #ffffff
+             */
+            color: string;
+            /**
+             * Position
+             * @default bottom
+             * @enum {string}
+             */
+            position: "top" | "middle" | "bottom";
+        };
+        /** Reference */
+        Reference: {
+            /** Media */
+            media: string;
+            /** Category */
+            category: string;
+            /** Creator */
+            creator: string;
+            /** Rights */
+            rights: string;
+            /**
+             * Url
+             * @default
+             */
+            url: string;
+            /**
+             * Engagement
+             * @default
+             */
+            engagement: string;
+            /**
+             * Permitted
+             * @constant
+             */
+            permitted: true;
         };
         /** Report */
         Report: {
@@ -673,6 +963,43 @@ export interface operations {
             };
         };
     };
+    draft_api_projects__key__timeline_draft_post: {
+        parameters: {
+            query?: {
+                preview?: boolean;
+            };
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Command"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_api_projects__key__media__asset_id__analysis_get: {
         parameters: {
             query?: never;
@@ -749,6 +1076,173 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    render_api_projects__key__renders_post: {
+        parameters: {
+            query: {
+                revision: number;
+            };
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    file_api_projects__key__renders__token__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    inspect_api_projects__key__styles_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_api_projects__key__styles_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Reference"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    annotate_api_projects__key__styles__rid__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                rid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Annotation"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

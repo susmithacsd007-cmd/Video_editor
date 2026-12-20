@@ -1,0 +1,79 @@
+import tempfile
+import subprocess
+import unittest
+from pathlib import Path
+
+import cv2
+import numpy as np
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+from backend import main, media, render, timeline
+
+
+class Render(unittest.TestCase):
+    def test_composition(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            store=main.Projects(Path(tmp))
+            store.create("demo","Demo","16:9")
+            app=FastAPI()
+            for mod in (media,timeline,render):
+                app.include_router(mod.routes(store))
+            client=TestClient(app)
+            url="/api/projects/demo"
+            rev=0
+            def edit(action,**fields):
+                nonlocal rev
+                r=client.post(url+"/timeline",json=dict(revision=rev,action=action,**fields))
+                self.assertEqual(r.status_code,200,r.text)
+                rev+=1
+                return r.json()["timeline"]["clips"]
+            def upload(name,inputs):
+                path=Path(tmp)/name
+                subprocess.run(["ffmpeg","-v","error",*inputs,str(path)],check=True)
+                return client.post(url+"/media?name="+name,content=path.read_bytes()).json()["id"]
+            for color in ("red","blue"):
+                key=upload(color+".mp4",["-f","lavfi","-i",f"color={color}:s=320x180:r=30:d=2",
+                            "-f","lavfi","-i","sine=frequency=440:duration=2","-c:v","libx264"])
+                clip=edit("add",target=key)[-1]
+            before=edit("properties",target=clip["id"],fx={"transition":"dissolve","seconds":.6,
+                       "brightness":.05,"saturation":.9,"contrast":1.1,"rotation":180,"zoom":1.1,
+                       "crop_x":4,"crop_y":5,"fade_out":.4,"mute":True})
+            edit("undo")
+            self.assertEqual(edit("redo"),before)
+            music=upload("tone.wav",["-f","lavfi","-i","sine=frequency=880:duration=4"])
+            sound=edit("add",track="audio",target=music)[-1]
+            edit("properties",target=sound["id"],fx={"volume":.6,"audio_in":.3,"audio_out":.3})
+            store.query("INSERT INTO reports VALUES(?,?)",(key,'{"status":"done","events":[{"kind":"Transcript","start":0.8,"end":1.5,"detail":"Sample"}]}'))
+            cue=edit("transcribe")[-1]
+            self.assertEqual(cue["start"],2800000)
+            edit("properties",target=cue["id"],fx={"size":60,"color":"#00ff00","position":"top"})
+            def export():
+                response=client.post(url+"/renders?revision="+str(rev))
+                self.assertEqual(response.status_code,200,response.text)
+                path=Path(tmp)/"render.mp4"
+                path.write_bytes(client.get(response.json()["url"]).content)
+                return path
+            path=export()
+            def pixel(t):
+                cap=cv2.VideoCapture(str(path))
+                cap.set(cv2.CAP_PROP_POS_MSEC,t*1000)
+                ok,img=cap.read()
+                cap.release()
+                self.assertTrue(ok)
+                return img
+            self.assertGreater(pixel(1)[300,300,2],200)
+            self.assertTrue((pixel(2.3)[300,300,[0,2]]>60).all())
+            self.assertGreater(pixel(3)[:220,:,1].max(),180)
+            self.assertLess(pixel(3.97).mean(),40)
+            samples=np.frombuffer(subprocess.check_output(["ffmpeg","-v","error","-i",str(path),
+                "-ac","1","-ar","48000","-f","f32le","-"]),np.float32)
+            self.assertAlmostEqual(len(samples)/48000,4,delta=.05)
+            def gain(offset,hz):
+                return abs(np.fft.rfft(samples[offset:offset+48000])[hz])
+            self.assertGreater(gain(24000,440),500)
+            self.assertGreater(gain(24000,880),500)
+            self.assertLess(gain(120000,440),50)
+            edit("properties",target=clip["id"],fx={"transition":"fade"})
+            export()
+            self.assertLess(pixel(2).mean(),15)
+

@@ -23,4 +23,14 @@
 .proposal{border-top:1px solid #303438;margin-top:12px;padding:12px 0 2px}
 .proposal input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:#ccfc70}
 .proposal .tools button:nth-child(2){background:#ccfc70;color:#182116}
+.panel{margin:14px 0;padding:14px;border-radius:12px;background:#111315}
+.panel select,.panel input{width:auto;margin:0;background:#292b30;padding:6px;border-radius:6px}
+.panel input[type=checkbox]{width:16px}
+.panel button,.panel .tools button{background:#ccfc70;color:#17200e}
+.creative .grid button{display:grid;text-align:left;padding:14px;background:#272a30;color:white;border:1px solid #444950;border-radius:10px}
+.creative .grid button[aria-pressed=true]{border-color:#ccfc70;background:#273220}
+.creative small{font-size:10px;letter-spacing:.05em}
+.panel summary{padding:4px 0;margin:0;cursor:pointer}
+.panel select{max-width:100%}
+.panel p{overflow-wrap:anywhere}
 

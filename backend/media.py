@@ -25,6 +25,7 @@ class MediaAsset(BaseModel):
     fps: float
     codec: str
     audio: bool
+    music: bool = False
 
 
 def run(*args):
@@ -41,11 +42,19 @@ def run(*args):
 def process(folder, name, key, size):
     source = folder / "original"
     options = ["-v", "error", "-protocol_whitelist", "file",
-               "-format_whitelist", "mov,matroska,webm,mov,mp4,m4a,3gp,3g2,mj2"]
+               "-format_whitelist", "mov,matroska,webm,mov,mp4,m4a,3gp,3g2,mj2,wav,mp3,flac"]
     # Restrict demuxers to media containers so playlists cannot reference other inputs.
     info = json.loads(run("ffprobe", *options, "-show_streams", "-show_format",
                           "-of", "json", source))
     try:
+        if Path(name).suffix.lower() in {".mp3",".m4a",".wav",".flac"}:
+            audio=next(s for s in info["streams"] if s["codec_type"]=="audio")
+            duration=float(info["format"]["duration"])
+            if not 0<duration<=600:
+                raise ValueError
+            run("ffmpeg",*options,"-i",source,"-vn","-c:a","aac",folder/"preview.mp4")
+            return MediaAsset(id=folder.name,project_id=key,name=name,size=size,duration=duration,
+                              width=0,height=0,fps=0,codec=audio["codec_name"],audio=True,music=True)
         video = next(s for s in info["streams"] if s["codec_type"] == "video"
                      and not s.get("disposition", {}).get("attached_pic"))
         duration = float(info["format"]["duration"])
@@ -89,8 +98,8 @@ def routes(store):
                  "content": {"application/octet-stream": {"schema": {"type": "string", "format": "binary"}}}}})
     async def upload(key: str, request: Request, name: str = Query(min_length=1, max_length=255)) -> MediaAsset:
         check(key)
-        if Path(name).suffix.lower() not in {".mov", ".mp4", ".webm", ".mkv", ".m4v"}:
-            raise HTTPException(415, "Choose MP4, MOV, M4V, MKV or WebM.")
+        if Path(name).suffix.lower() not in {".mov", ".mp4", ".webm", ".mkv", ".m4v",".wav",".mp3",".m4a",".flac"}:
+            raise HTTPException(415, "Choose MP4, MOV, M4V, MKV, WebM, MP3, WAV, M4A or FLAC.")
         folder = store.path.parent / "media" / key / uuid4().hex
         folder.mkdir(parents=True)
         size = 0

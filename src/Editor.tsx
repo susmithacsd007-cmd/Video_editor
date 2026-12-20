@@ -3,6 +3,8 @@ import {Undo2,Redo2,Scissors,Copy,Trash2,ChevronLeft,ChevronRight} from 'lucide-
 import type {components} from './schema'
 import './timeline.css'
 import {Suggestions} from './Suggestions'
+import {Inspector,Output} from './Inspector'
+import {Creative} from './Creative'
 
 type Model=components['schemas']
 type Clip=Model['Clip']
@@ -101,12 +103,13 @@ export function Editor({base,assets,source,children}:{base:string,assets:Asset[]
         <div className="tools mt-3">
           <button disabled={!duration} onClick={()=>{if(time>=duration)seek(0);play(!playing)}}>{playing?'Pause':'Play timeline'}</button>
           <button onClick={()=>mute(!muted)}>{muted?'Unmute video':'Mute video'}</button>
-          <span>Mute affects preview only</span>
+          <span>Rough playback · Use Render preview for effects and mix</span>
         </div>
       </>}
       <fieldset className="tools mt-4" disabled={!source||!state||busy}>
-        <button onClick={()=>send('add',{target:source?.id,track:'video'})}>+ Video</button>
-        <button disabled={!source?.audio} onClick={()=>send('add',{target:source?.id,track:'audio'})}>+ Source audio</button>
+        <button disabled={source?.music} onClick={()=>send('add',{target:source?.id,track:'video'})}>+ Video</button>
+        <button disabled={!source?.audio} onClick={()=>send('add',{target:source?.id,track:'audio'})}>{source?.music?'+ Background music':'+ Source audio'}</button>
+        <button onClick={()=>send('transcribe')}>Add transcript captions</button>
         <input aria-label="New caption" placeholder="Caption text" value={caption} onChange={e=>write(e.target.value)} maxLength={500}/>
         <button disabled={!caption.trim()} onClick={()=>send('add',{target:source?.id,track:'caption',text:caption})}>+ Caption</button>
       </fieldset>
@@ -125,6 +128,8 @@ export function Editor({base,assets,source,children}:{base:string,assets:Asset[]
         <label className="ml-auto">Zoom<input type="range" min="3" max="180" value={zoom} onChange={e=>scale(+e.target.value)}/></label>
       </div>
       {error&&<p role="alert">{error}</p>}
+      {state&&<Creative key={'choices'+state.revision} {...{url,assets,source,state,busy}}
+        stop={()=>{play(false);view(true)}} apply={fields=>send('creative',fields)}/>}
       {state&&<Suggestions key={state.revision+':'+state.suggestions.map(s=>s.id).join(',')}
         items={state.suggestions} assets={assets} busy={busy}
         refresh={()=>send()} stop={()=>{play(false);view(true)}}
@@ -165,6 +170,8 @@ export function Editor({base,assets,source,children}:{base:string,assets:Asset[]
           {selected.track==='caption'&&<><input name="text" aria-label="Caption text" defaultValue={selected.text}/><button value="caption">Update caption</button></>}
         </form>}
       </div>
+      {selected&&<fieldset disabled={busy}><Inspector key={id+state?.revision} clip={selected} send={send}/></fieldset>}
+      {state&&clips.some(c=>c.track==='video')&&<Output key={'output'+state.revision} revision={state.revision} url={base.replace(/media$/,'renders')} stop={()=>{play(false);view(true)}}/>}
       <details><summary>Edit history · {state?.history.length||0}</summary>
         {state?.history.map((h,i)=><p key={i}>{i+1}. {h.action} · {h.created} UTC {h.applied?'':' · undone'}</p>)}
       </details>

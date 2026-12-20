@@ -8,12 +8,15 @@ from uuid import uuid4
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 from .suggestions import Suggestion, proposals, decide
+from .effects import Properties, transcript
+from .creative import Choice, propose
 
 Lane = Literal["video", "audio", "caption"]
 LANES = ["video", "audio", "caption"]
 
 
 class Clip(BaseModel):
+    fx: Properties = Field(default_factory=Properties)
     id: str
     origin: str = ""
     media: str
@@ -36,7 +39,10 @@ class Timeline(BaseModel):
 class Command(BaseModel):
     revision: int
     action: Literal["add", "split", "trim", "move", "earlier", "later", "duplicate",
-                    "delete", "caption", "undo", "redo", "approve", "reject"]
+                    "delete", "caption", "undo", "redo", "approve", "reject","properties","transcribe","creative"]
+    choice: Choice | None = None
+    token: str = ""
+    fx: Properties = Field(default_factory=Properties)
     suggestions: list[str] = Field(default_factory=list, max_length=500)
     target: str = ""
     track: Lane = "video"
@@ -71,6 +77,7 @@ def edit(timeline, cmd, assets):
     if action == "add":
         asset = assets.get(cmd.target)
         require(asset, "Choose a project video.")
+        require(not asset.get("music") or cmd.track=="audio","Use music on the audio lane.")
         require(cmd.track != "audio" or asset["audio"], "This video has no audio.")
         start = max((c.end for c in clips if c.track == cmd.track), default=0)
         clips.append(Clip(id=uuid4().hex, media=cmd.target, track=cmd.track, start=start,
@@ -80,7 +87,9 @@ def edit(timeline, cmd, assets):
         c = next((item for item in clips if item.id == cmd.target), None)
         require(c, "Select a clip.")
         lane = [v for v in clips if v.track == c.track]
-        if action == "split":
+        if action=="properties":
+            c.fx=cmd.fx
+        elif action == "split":
             require(c.start < cmd.position < c.end, "Split inside the selected clip.")
             cut = c.source_in + cmd.position - c.start
             c.origin = c.origin or c.id
@@ -156,7 +165,15 @@ def routes(store):
                     before = timeline.model_dump_json()
                     assets = {a["id"]: a for a in store.library(key)}
                     target = cmd.target
-                    if cmd.action in ("approve","reject"):
+                    if cmd.action=="creative":
+                        propose(db,key,timeline,cmd,assets,approving=True)
+                        target=cmd.choice.style
+                    elif cmd.action=="transcribe":
+                        cues=transcript(db,timeline.clips,cmd.fx)
+                        require(cues,"Analyse videos with speech on the timeline first.")
+                        timeline.clips.extend(cues)
+                        validate(timeline.clips,assets)
+                    elif cmd.action in ("approve","reject"):
                         target = decide(db,key,timeline,cmd)
                         validate(timeline.clips,assets)
                     else:
@@ -181,6 +198,27 @@ def routes(store):
     @api.post("")
     def execute(key: str, command: Command) -> State:
         return state(key, command)
+
+    @api.post("/draft")
+    def draft(key:str,command:Command,preview:bool=False):
+        from .render import encode
+        require(command.action=="creative","Select creative choices.")
+        with closing(sqlite3.connect(store.path)) as db:
+            db.row_factory=sqlite3.Row
+            db.execute("BEGIN")
+            project=db.execute("SELECT * FROM projects WHERE id=?",(key,)).fetchone()
+            if not project or project["revision"]!=command.revision:
+                raise HTTPException(409,"Project changed. Refresh the timeline.")
+            tl=Timeline.model_validate_json(project["state_json"])
+            assets={a["id"]:a for a in store.library(key)}
+            result=propose(db,key,tl,command,assets)
+        if preview:
+            token=uuid4().hex
+            folder=store.path.parent/"renders"/key
+            folder.mkdir(parents=True,exist_ok=True)
+            encode(store,project,tl,folder/(token+".mp4"),limit=8)
+            result["url"]=f"/api/projects/{key}/renders/{token}"
+        return result
 
     return api
 

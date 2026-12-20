@@ -1,6 +1,6 @@
 # Simple • AI video editing co-pilot
 
-Create a project, import videos, inspect their metadata and play local previews. Reopen projects from the dashboard after refreshing. [Architecture](ARCHITECTURE.md) describes future editing features. Choose Analyse source to inspect footage. Export is planned.
+Create a project, import videos, inspect their metadata and play local previews. Reopen projects from the dashboard after refreshing. [Architecture](ARCHITECTURE.md) describes future editing features. Choose Analyse source to inspect footage. Use Render preview to review and download a saved timeline.
 
 ## Windows setup
 
@@ -67,7 +67,7 @@ The generator refreshes src/schema.ts from FastAPI OpenAPI. The two backend test
 
 ## Phase 2 • Timeline
 
-Select an imported source and choose + Video, + Source audio or enter text and choose + Caption. Each appends a full-length reference on its own lane. Audio uses the selected video's soundtrack. Adding the same audio over the video doubles it, so mute video in the preview to audition the separate track. Independent music file import is outside this phase.
+Select an imported source and choose + Video, + Source audio or enter text and choose + Caption. Each appends a full-length reference on its own lane. Audio uses the selected video's soundtrack. Adding the same audio over the video doubles it, so mute video in the preview to audition the separate track. Import MP3, WAV, FLAC or M4A files through the same picker for background music.
 
 Click a block to select it and seek. Click the ruler or enter seconds in Playhead and press Enter. Split creates two new references at that point. Start and Move set an absolute position. In and Out are source seconds, and Trim leaves the timeline start fixed. Use the arrows to swap neighbours while retaining the gap. Duplicate appends to the lane. Delete leaves a gap. Captions have independent timing and editable text. Zoom changes the display scale. Switch between Source and Timeline above the player.
 
@@ -130,3 +130,41 @@ Run after the Phase 3 fixture and model setup.
     .venv\Scripts\python -m unittest -v test_suggestions test_foundation test_media test_timeline test_analysis
     npm.cmd run build
     node_modules\.bin\playwright.cmd test --workers=1
+
+## Phase 5 • Finishing and export
+
+Select a timeline block and change its properties below the ruler. Save properties records one undoable command. Video controls adjust brightness, contrast, saturation, centered zoom, symmetric crop per side, rotation and fades. The incoming clip owns the join and duration. A hard cut, fade through black or dissolve applies between touching video clips. Dissolve blends the outgoing held frame with moving incoming footage, preserving timeline length and avoiding exposure of discarded frames. Joins are visual only. Set audio fades separately.
+
+Import music with the media picker and choose + Background music. It plays once on the audio lane. Trim it to avoid extending the project. Volume 1 means original gain. Use Mute clip for saved silence. The quick player's mute is temporary. Source sound and separate music mix at 48 kHz with peak limiting.
+
+Analyse spoken footage and choose Add transcript captions after adding the video. Use an empty caption lane or non-overlapping ranges. Select a caption to edit text, size, colour and placement. Segment-level transcript cues can repeat across a split through a phrase. Check wording, wrapping and timing before exporting.
+
+Play timeline is a rough source player. Render preview composes the saved revision with FFmpeg from the originals, including effects, transitions, audio and captions. Download MP4 retrieves that same file. Output is H.264/AAC at 30 fps in landscape 1280×720, portrait 720×1280 or square 720×720. The prototype limits renders to ten minutes and 64 video/audio instances. FFmpeg needs drawtext and a usable font. A request can take several minutes. Generated previews and downloads remain in the local renders folder until manually cleared. A new edit hides the previous output.
+
+## Phase 6 • Reference library
+
+The bundled backend/references.json contains measurements and attribution for 32 distinct WebM files from Wikimedia Commons, selected for explicit CC0, CC BY or CC BY-SA labels, available creator metadata, 3–90 second duration and size under 24 MB. The three source categories are [waterfalls](https://commons.wikimedia.org/wiki/Category:Videos_of_waterfalls), [cooking](https://commons.wikimedia.org/wiki/Category:Videos_of_cooking) and [trains in Germany](https://commons.wikimedia.org/wiki/Category:Videos_of_trains_in_Germany). Each entry retains the original file page, author credit, licence link, media URL and SHA-256. Media is excluded from Git. Metadata reflects source declarations. No platform engagement data or private creator submissions were supplied.
+
+At startup Simple seeds SQLite from this catalogue. Use Reference library to inspect each source, annotate captions, effects, transitions, hook and notes, then mark human review status. Blank fields mean unknown. Catalogue annotations are shared locally. For your own authorised footage, select an imported video, analyse it, then register it with rights and creator details. URLs are metadata only. No scraper or platform credentials are needed.
+
+For offline batch measurement, put permitted WebM files named by numeric ID next to a JSON array matching the catalogue metadata. Run the following with the manifest and a separate output path.
+
+    .venv\Scripts\python build_references.py data/commons/manifest.json data/measured.json
+
+Batch analysis samples up to about 10 frames/s for PySceneDetect and measures audio RMS where present. User imports reuse the full analysis report. Mean shot length is duration divided by detected cuts plus one. Each category profile reports median shot length, mean cuts/minute and source IDs. Detected boundaries can reflect motion or flashes. The 32 examples include 18 train, nine waterfall and five cooking clips. Fourteen had one or more detected cuts. This small convenience sample does not represent social platform performance. No causal claims about popularity are supported.
+
+## Phase 7 • Creative choices
+
+After analysis, add a video, open Creative choices and compare the six manually authored presets with the three measured categories. The small bars illustrate target spacing over twelve seconds. Category data supplies only pacing. Additional grades, zoom and joins are creative options. Select a target spacing, opening, grade, transition, caption treatment, imported music and explicit cuts. The planner splits near observed scene or voice starts at least 80% of the requested interval apart. It can leave a continuous shot intact. Opening changes rotate the first clip at a detected event. Existing independent audio and captions stay anchored unless replacement is selected.
+
+Review draft lists the proposed order and changes. Preview first 8s renders the beginning of the proposed composition. Neither writes timeline edits. Approve draft checks the revision and recalculates the proposal fingerprint. Approval is one undoable history entry. Undo to compare another style on the same starting timeline. Applying another preset directly builds on existing edits.
+
+### Verification
+
+Complete the model and fixture setup above, then run these from the repository root.
+
+    .venv\Scripts\python -m unittest discover -v
+    npm.cmd run build
+    node_modules\.bin\playwright.cmd test --workers=1
+
+The renderer test checks decoded pixel colours, fades, a styled cue, separate tone frequencies and mute. The library test checks consent, annotation and profile generation. The choices test compares draft properties, previews portrait footage, rejects a mismatched proposal, approves a combination and checks exact undo.
