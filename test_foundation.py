@@ -1,4 +1,5 @@
-import os
+from pathlib import Path
+from unittest.mock import patch
 import tempfile
 import unittest
 from fastapi.testclient import TestClient
@@ -8,9 +9,8 @@ from backend.store import Projects
 class Foundation(unittest.TestCase):
     def test_project_lifecycle(self):
         with tempfile.TemporaryDirectory() as directory:
-            os.environ["FRAMECUT_DATA"] = directory
             from backend.main import app, projects
-            with TestClient(app) as client:
+            with patch.object(projects,"path",Projects(Path(directory)).path), TestClient(app) as client:
                 health = client.get("/api/health").json()
                 print(health)
                 self.assertEqual(health["database"], "ok")

@@ -1,5 +1,8 @@
 """One composition for the review player and the exported file."""
 import logging
+import time
+import re
+from concurrent.futures import ThreadPoolExecutor
 import subprocess
 import tempfile
 import textwrap
@@ -15,7 +18,7 @@ from .timeline import Timeline, require
 slot = Semaphore(1)
 
 
-def encode(store, project, timeline, output, limit=None):
+def encode(store, project, timeline, output, limit=None, progress=None):
     assets={a["id"]:a for a in store.library(project["id"])}
     clips=timeline.clips
     require(any(c.track=="video" for c in clips),"Add video before rendering.")
@@ -104,7 +107,25 @@ def encode(store, project, timeline, output, limit=None):
                "-c:a","aac","-movflags","+faststart",str(output.resolve())]
         try:
             with slot:
-                subprocess.run(args,cwd=tmp,check=True,capture_output=True,timeout=600)
+                with tempfile.TemporaryFile() as errors:
+                    with subprocess.Popen(args[:1]+["-progress","progress.txt"]+args[1:],
+                                          cwd=tmp,stderr=errors) as process:
+                        deadline=time.monotonic()+600
+                        while process.poll() is None:
+                            if time.monotonic()>deadline:
+                                process.kill()
+                                raise subprocess.TimeoutExpired(args,600)
+                            if progress:
+                                try:
+                                    values=re.findall(r"out_time_us=(\d+)",Path(tmp,"progress.txt").read_text())
+                                    if values:
+                                        progress(min(99,int(int(values[-1])/10000/duration)))
+                                except OSError:
+                                    pass
+                            time.sleep(.2)
+                        if process.returncode:
+                            errors.seek(0)
+                            raise subprocess.CalledProcessError(process.returncode,args,stderr=errors.read())
         except (subprocess.SubprocessError,OSError) as exc:
             logging.error("Encoder failed %s",getattr(exc,"stderr",exc))
             output.unlink(missing_ok=True)
@@ -113,6 +134,38 @@ def encode(store, project, timeline, output, limit=None):
 
 def routes(store):
     api=APIRouter(prefix="/api/projects/{key}/renders")
+    workers=ThreadPoolExecutor(max_workers=1)
+    jobs={}
+
+    @api.post("/jobs",status_code=202)
+    def submit(key:str,revision:int):
+        project=store.get(key)
+        if not project or project["revision"]!=revision:
+            raise HTTPException(409,"Reload before exporting.")
+        timeline=Timeline.model_validate_json(project["state_json"])
+        token=uuid4().hex
+        directory=store.path.parent/"renders"/key
+        directory.mkdir(parents=True,exist_ok=True)
+        jobs[key,token]=dict(id=token,revision=revision,status="queued",progress=0)
+
+        def work():
+            job=jobs[key,token]
+            job["status"]="encoding"
+            try:
+                encode(store,project,timeline,directory/(token+".mp4"),
+                       progress=lambda pct:job.update(progress=pct))
+                job.update(status="done",progress=100,url=f"/api/projects/{key}/renders/{token}")
+            except Exception as exc:
+                logging.exception("Export failed")
+                job.update(status="failed",error=getattr(exc,"detail","Could not export this project."))
+        workers.submit(work)
+        return jobs[key,token].copy()
+
+    @api.get("/jobs/{token}")
+    def progress(key:str,token:str):
+        if (key,token) not in jobs:
+            raise HTTPException(404,"Export job no longer available.")
+        return jobs[key,token].copy()
 
     @api.post("")
     def render(key:str,revision:int):
@@ -130,7 +183,7 @@ def routes(store):
         if not store.get(key) or not token.isalnum():
             raise HTTPException(404)
         path=store.path.parent/"renders"/key/(token+".mp4")
-        if not path.is_file():
+        if not path.is_file() or jobs.get((key,token),{}).get("status","done")!="done":
             raise HTTPException(404)
         return FileResponse(path,media_type="video/mp4")
     return api

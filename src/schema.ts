@@ -73,6 +73,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/projects/{key}/media/{asset}/lab": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Inspect */
+        get: operations["inspect_api_projects__key__media__asset__lab_get"];
+        put?: never;
+        /** Annotate */
+        post: operations["annotate_api_projects__key__media__asset__lab_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/projects/{key}/timeline": {
         parameters: {
             query?: never;
@@ -135,6 +153,40 @@ export interface paths {
         };
         /** Image */
         get: operations["image_api_projects__key__media__asset_id__analysis__image__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{key}/renders/jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Submit */
+        post: operations["submit_api_projects__key__renders_jobs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{key}/renders/jobs/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Progress */
+        get: operations["progress_api_projects__key__renders_jobs__token__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -443,6 +495,27 @@ export interface components {
             created: string;
             /** Applied */
             applied: boolean;
+        };
+        /** Label */
+        Label: {
+            /** Recording */
+            recording: string;
+            /**
+             * Raw
+             * @constant
+             */
+            raw: true;
+            /**
+             * Label
+             * @enum {string}
+             */
+            label: "retain" | "review" | "remove" | "clear";
+            /** Start */
+            start: number;
+            /** End */
+            end: number;
+            /** Report */
+            report: string;
         };
         /** MediaAsset */
         MediaAsset: {
@@ -897,6 +970,74 @@ export interface operations {
             };
         };
     };
+    inspect_api_projects__key__media__asset__lab_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                asset: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    annotate_api_projects__key__media__asset__lab_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                asset: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Label"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     read_api_projects__key__timeline_get: {
         parameters: {
             query?: never;
@@ -1072,6 +1213,71 @@ export interface operations {
                 key: string;
                 asset_id: string;
                 image: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    submit_api_projects__key__renders_jobs_post: {
+        parameters: {
+            query: {
+                revision: number;
+            };
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    progress_api_projects__key__renders_jobs__token__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                token: string;
             };
             cookie?: never;
         };

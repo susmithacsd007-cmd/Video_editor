@@ -168,3 +168,35 @@ Complete the model and fixture setup above, then run these from the repository r
     node_modules\.bin\playwright.cmd test --workers=1
 
 The renderer test checks decoded pixel colours, fades, a styled cue, separate tone frequencies and mute. The library test checks consent, annotation and profile generation. The choices test compares draft properties, previews portrait footage, rejects a mismatched proposal, approves a combination and checks exact undo.
+
+## Phase 8 • Learning Lab
+
+Run the updated installation command before using the lab.
+
+    .venv\Scripts\python -m pip install -r requirements.lock
+
+Import authorised raw footage, analyse it and expand Learning Lab in Source. Preview each timestamped segment. Give the original recording a stable ID. Reuse the ID for excerpts, alternate encodings and related takes from the same recording session. Confirm permission and label retain, review or suggest removal. Clear reverses a label. This local SQLite pool spans all projects under the same data directory. Keep evaluation footage and real project data separate from browser test storage.
+
+The lab samples raw footage across the whole video, including speech and ordinary footage, not only proposed cuts. It uses analysis boundaries and approximately five-second subdivisions. Features are duration, voice coverage and boundaries, silence and pause seconds, scene boundaries, shot length, blur, shake and repeat coverage. No ID, label, engagement count or prior prediction is an input. Existing edit history cannot establish removal ground truth, so only explicit human raw-footage labels are used. Label before expanding Compare recommendations to reduce anchoring. Recheck annotations if changing analysis versions.
+
+Run each step from the repository root. The CLI rebuilds the same content-addressed dataset from the current annotation pool each time. Finish labelling before a run.
+
+    .venv\Scripts\python -m backend.learning prepare
+    .venv\Scripts\python -m backend.learning train
+    .venv\Scripts\python -m backend.learning evaluate
+
+The prototype requires at least 45 distinct labelled intervals across nine independent recording IDs. Each class needs at least five training examples and one validation and test example. These are experiment gates, not statistical guarantees. Exact duplicates use original SHA-256. Conflicting tags or labels block preparation. Manually group related footage, since hashes cannot detect re-encodes. A fixed seed (42) partitions recording groups with roughly 20% each for validation and test. The scaler fits only training data. Balanced logistic regression compares three regularisation strengths by validation macro recall. The test set is reserved for final comparison with a fixed silence and quality rule. Avoid tuning on the test report or repeatedly selecting favourable splits.
+
+Under the local data directory, lab/<version>/ contains train.json, validation.json, test.json, model.json and evaluation.json after successful evaluation. Model metadata records schema, feature order, scaler, coefficients, NumPy version and validation score. Per-class precision is correct predictions divided by predictions, null if none. Recall is correct predictions divided by labelled examples. False positives count incorrect predictions of that class. Inspect removal false positives carefully.
+
+Only after reviewing the comparison, opt into predictions locally with the command below. Refresh segments to see the active version and compare predictions. Predictions are advisory and never change clips. Move lab/active.json out of that directory to return to rules only.
+
+    .venv\Scripts\python -m backend.learning activate
+
+Initial data audit found zero eligible labels and zero recordings. No trained model is included. Precision, recall and false positives for real footage are unavailable for both methods. Temporary synthetic unit fixtures exercise the pipeline and are excluded from reported performance. The finished Commons catalogue cannot reveal discarded raw intervals.
+
+## Phase 9 • Export verification
+
+Choose portrait 9:16, landscape 16:9 or square 1:1 at project creation. Save timeline changes and choose Render preview. The API queues a revision snapshot with POST /api/projects/{key}/renders/jobs?revision=N. The UI polls GET /api/projects/{key}/renders/jobs/{id} for queued, encoding, failed or done. The percentage uses FFmpeg encoded time over composition duration and reaches 100 after the encoder succeeds. Only then does Download MP4 appear. The preview and download point to one H.264/AAC file. Source proxies and short creative drafts remain separate.
+
+Run a single API process. Jobs are in memory, so restarting the API loses job status. Changing the revision hides the old preview. Wait for export before leaving the editor to keep its download link. The basic renderer limits and transition behaviour above still apply.

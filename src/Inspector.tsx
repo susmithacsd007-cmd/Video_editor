@@ -1,4 +1,4 @@
-import {useState} from 'react'
+import {useState,useEffect,useRef} from 'react'
 import type {components} from './schema'
 type M=components['schemas']
 type Send=(a:M['Command']['action'],fields?:Partial<M['Command']>)=>void
@@ -38,17 +38,33 @@ export function Inspector({clip,send}:{clip:M['Clip'],send:Send}){
 export function Output({url,revision,stop}:{url:string,revision:number,stop:()=>void}){
   const [file,set]=useState('')
   const [status,show]=useState('')
+  const [percent,update]=useState<number|null>(null)
+  const abort=useRef<AbortController|null>(null)
+  useEffect(()=>()=>abort.current?.abort(),[])
   async function render(){
-    stop();show('Rendering…')
+    const controller=new AbortController()
+    abort.current=controller
+    const signal=controller.signal
+    stop();set('');show('Queued');update(0)
     try{
-      const response=await fetch(url+'?revision='+revision,{method:'POST'})
-      const data=await response.json()
+      const response=await fetch(url+'/jobs?revision='+revision,{method:'POST',signal})
+      let data=await response.json()
       if(!response.ok)throw Error(data.detail)
+      while(data.status!=='done'){
+        if(data.status==='failed')throw Error(data.error)
+        update(data.progress);show(data.status+' · '+data.progress+'%')
+        await new Promise(r=>setTimeout(r,500))
+        const next=await fetch(url+'/jobs/'+data.id,{signal})
+        if(!next.ok)throw Error('Export interrupted. Render again.')
+        data=await next.json()
+      }
       set(data.url);show('')
     }catch(e){show((e as Error).message)}
+    finally{update(null)}
   }
   return <div className="panel">
-    <div className="tools"><button disabled={status==='Rendering…'} onClick={render}>Render preview</button>
+    <div className="tools"><button disabled={percent!==null} onClick={render}>Render preview</button>
+      {percent!==null&&<progress aria-label="Export progress" max={100} value={percent}/>}
       {file&&<a className="underline" href={file} download="Simple.mp4">Download MP4</a>}
       <span>{status||'Includes saved effects, transitions, captions and mix'}</span>
     </div>

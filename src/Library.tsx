@@ -3,6 +3,7 @@ import {ArrowLeft,Film,UploadCloud} from 'lucide-react'
 import type {components} from './schema'
 import {Editor} from './Editor'
 import {Analysis} from './Analysis'
+import {Lab} from './Lab'
 
 type Asset=components['schemas']['MediaAsset']
 type Project=components['schemas']['Project']
@@ -76,6 +77,7 @@ export function Library({project,close}:{project:Project,close:()=>void}){
           onError={()=>report(['Playback failed. Reimport this video or try Chrome.'])}
           poster={base+'/'+clip.id+'/thumb.jpg'} src={base+'/'+clip.id+'/preview.mp4'}/>
           <h3 className="mt-5 break-all">{clip.name}</h3>
+          <Lab key={clip.id+'lab'} url={base+'/'+clip.id}/>
           <Analysis key={clip.id} url={base+'/'+clip.id+'/analysis'} seek={t=>{
             if(player.current){player.current.pause();player.current.currentTime=t}
           }}/>

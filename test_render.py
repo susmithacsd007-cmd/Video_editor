@@ -1,4 +1,5 @@
 import tempfile
+import time
 import subprocess
 import unittest
 from pathlib import Path
@@ -76,4 +77,27 @@ class Render(unittest.TestCase):
             edit("properties",target=clip["id"],fx={"transition":"fade"})
             export()
             self.assertLess(pixel(2).mean(),15)
+            store.query("UPDATE projects SET aspect='9:16' WHERE id='demo'")
+            edit("trim",target=clip["id"],source_in=200000,source_out=1900000)
+            job=client.post(url+"/renders/jobs?revision="+str(rev)).json()
+            self.assertEqual(job["revision"],rev)
+            edit("undo")
+            self.assertEqual(client.post(url+"/renders/jobs?revision="+str(rev-1)).status_code,409)
+            for _ in range(600):
+                status=client.get(url+"/renders/jobs/"+job["id"]).json()
+                if status["status"] in ("done","failed"):
+                    break
+                time.sleep(.2)
+            self.assertEqual(status["status"],"done",status)
+            self.assertEqual(status["progress"],100)
+            content=client.get(status["url"]).content
+            self.assertEqual(content,client.get(status["url"]).content)
+            path.write_bytes(content)
+            self.assertEqual(pixel(1).shape[:2],(1280,720))
+            self.assertGreater(pixel(1)[640,360,2],200)
+            self.assertGreater(pixel(3)[640,360,0],180)
+            self.assertGreater(pixel(3)[:300,:,1].max(),180)
+            self.assertLess(pixel(3.85).mean(),5)
+            self.assertGreater(len(subprocess.check_output(["ffmpeg","-v","error","-i",str(path),
+                "-map","0:a","-f","s16le","-"])),100000)
 
