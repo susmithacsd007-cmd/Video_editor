@@ -21,3 +21,12 @@ input,select{display:block;background:#101112;padding:12px;border-radius:8px;wid
 i{position:absolute;width:190px;height:260px;border:2px solid #ccfc70;border-radius:35px;transform-origin:10% 0}
 @media(max-width:800px){.art{opacity:.12}}
 
+input[hidden]{display:none}
+.drop,.asset{width:100%;border-radius:12px;margin-bottom:12px;padding:10px;border:1px solid #333638}
+.drop{flex-direction:column;padding:26px 0;color:#ccfc70;background:#1b2019;border:1px dashed #647844}
+.drop span,.asset span{font-size:12px}
+.asset[aria-pressed=true]{background:#242a1c;border-color:#ccfc70}
+.asset img{width:80px;aspect-ratio:16/9;object-fit:cover;border-radius:6px}
+[role=alert]{color:#ffaba0;overflow-wrap:anywhere;margin-bottom:12px}
+@source "../src";
+@source not "../data";

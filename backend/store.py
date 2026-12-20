@@ -1,4 +1,5 @@
 import sqlite3
+import json
 from contextlib import closing
 from pathlib import Path
 
@@ -13,8 +14,25 @@ class Projects:
             state_json TEXT DEFAULT '{"tracks":[],"transitions":[],"markers":[]}'
         )""")
 
+        self.query("""CREATE TABLE IF NOT EXISTS assets(
+            id TEXT PRIMARY KEY, project_id TEXT REFERENCES projects(id),
+            metadata TEXT NOT NULL)""")
+
+    def library(self, key):
+        return [json.loads(row["metadata"]) for row in self.query(
+            "SELECT metadata FROM assets WHERE project_id=? ORDER BY rowid DESC", (key,))]
+
+    def asset(self, key, asset_id):
+        rows = self.query("SELECT metadata FROM assets WHERE project_id=? AND id=?", (key, asset_id))
+        return json.loads(rows[0]["metadata"]) if rows else None
+
+    def add_media(self, asset):
+        self.query("INSERT INTO assets VALUES(?,?,?)",
+                   (asset.id, asset.project_id, asset.model_dump_json()))
+
     def query(self, sql, args=()):
         with closing(sqlite3.connect(self.path)) as db, db:
+            db.execute("PRAGMA foreign_keys=ON")
             db.row_factory = sqlite3.Row
             return [dict(row) for row in db.execute(sql, args)]
 

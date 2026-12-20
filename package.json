@@ -1,5 +1,5 @@
 {
-  "name": "framecut",
+  "name": "simple",
   "private": true,
   "type": "module",
   "scripts": {
@@ -7,16 +7,18 @@
     "build": "tsc --noEmit && vite build"
   },
   "dependencies": {
+    "lucide-react": "^0.540.0",
     "react": "^19",
-    "react-dom": "^19",
-    "lucide-react": "^0.540.0"
+    "react-dom": "^19"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@tailwindcss/vite": "^4",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "typescript": "^5.9",
-    "vite": "^7",
+    "openapi-typescript": "^7.13.0",
     "tailwindcss": "^4",
-    "@tailwindcss/vite": "^4"
+    "typescript": "^5.9",
+    "vite": "^7"
   }
 }

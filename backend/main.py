@@ -11,6 +11,7 @@ from pydantic import BaseModel, StringConstraints
 from typing_extensions import Annotated
 
 from .store import Projects
+from .media import routes
 
 import sys
 import static_ffmpeg
@@ -19,8 +20,9 @@ load_dotenv()
 bundled = Path(static_ffmpeg.__file__).parent / "bin" / sys.platform
 if bundled.is_dir():
     os.environ["PATH"] += os.pathsep + str(bundled)
-app = FastAPI(title="Framecut local editor")
-projects = Projects(Path(os.getenv("FRAMECUT_DATA", "data")))
+app = FastAPI(title="Simple local editor")
+projects = Projects(Path(os.getenv("SIMPLE_DATA") or os.getenv("FRAMECUT_DATA", "data")))
+app.include_router(routes(projects))
 
 
 class NewProject(BaseModel):

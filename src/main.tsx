@@ -3,7 +3,9 @@ import {useEffect,useState} from 'react'
 import {Clapperboard, Plus, ArrowUpRight, HardDrive, X, Film} from 'lucide-react'
 import './style.css'
 
-type Project = {name:string,id:string,aspect:string,created_at:string}
+import {Library} from './Library'
+import type {components} from './schema'
+type Project = components['schemas']['Project']
 
 async function request<T>(path:string, body?:object):Promise<T>{
   const r=await fetch('/api/projects'+path,body && {
@@ -35,8 +37,9 @@ function Dashboard(){
       select(p)
     }catch(e){fail((e as Error).message)}finally{setBusy(false)}
   }
+  if(selected) return <Library project={selected} close={()=>select(null)}/>
   return <>
-    <header><div className="flex items-center gap-3"><Clapperboard color="#ccfc70"/>Framecut
+    <header><div className="flex items-center gap-3"><Clapperboard color="#ccfc70"/>Simple
       <span className="ml-auto flex items-center gap-2"><HardDrive size={16}/>Local workspace</span>
     </div></header>
     <main>
@@ -60,17 +63,15 @@ function Dashboard(){
           <span>{p.aspect} · {p.created_at.slice(0,10)}</span></div><ArrowUpRight className="ml-auto"/>
         </button>)}</div>}
     </main>
-    {(creating||selected)&&<dialog ref={d=>{if(d&&!d.open)d.showModal()}} onCancel={()=>{create(false);select(null)}}>
+    {creating&&<dialog ref={d=>{if(d&&!d.open)d.showModal()}} onCancel={()=>{create(false);select(null)}}>
       <button aria-label="Close" className="float-right" disabled={busy} onClick={()=>{create(false);select(null)}}><X/></button>
-      {selected?<><h2>{selected.name}</h2><p>{selected.aspect} · Saved locally</p>
-        <p>Media import will be available in Phase 3.</p></>:
       <form onSubmit={e=>{e.preventDefault();save(e.currentTarget)}}>
         <h2>New project</h2>
         <label>Project name<input autoFocus name="name" required pattern=".*\S.*" maxLength={80} placeholder="Untitled project"/></label>
         <label>Video format<select name="aspect"><option value="16:9">16:9 · Landscape</option><option value="9:16">9:16 · Portrait</option><option value="1:1">1:1 · Square</option></select></label>
         {error&&<p role="alert">{error}</p>}
         <button className="primary" disabled={busy}>{busy?'Saving…':'Create project'}</button>
-      </form>}
+      </form>
     </dialog>}
   </>
 }

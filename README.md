@@ -1,6 +1,6 @@
-# Framecut • AI video editing co-pilot
+# Simple • AI video editing co-pilot
 
-Phase 2 provides a local project dashboard, format selection, project details, SQLite persistence and a FastAPI service. Framecut is a working name. Import and playback start in Phase 3. See [the design](ARCHITECTURE.md) for planned features.
+Create a project, import videos, inspect their metadata and play local previews. Reopen projects from the dashboard after refreshing. [Architecture](ARCHITECTURE.md) describes future editing features. Analysis, timeline and export are outside this foundation phase.
 
 ## Windows setup
 
@@ -13,7 +13,7 @@ From the repository root in PowerShell with Python 3.12 and Node 24 installed, r
 
 The static_ffmpeg command downloads Windows binaries into the virtual environment. Skip it if both tools are already on PATH. The bundled Windows build is FFmpeg 5.0. Use a maintained build on PATH before handling untrusted footage. The dependency ranges are in requirements.txt and the tested Windows versions are in requirements.lock.
 
-Project data defaults to data/projects.sqlite. To keep it outside OneDrive, copy .env.example to .env and set FRAMECUT_DATA to a local folder outside synced directories before launch.
+Project data defaults to data/projects.sqlite. To keep it outside OneDrive, copy .env.example to .env and set SIMPLE_DATA to a local folder outside synced directories before launch.
 
 ## Run
 
@@ -25,7 +25,7 @@ In a second terminal run
 
     npm.cmd run dev
 
-Open http://127.0.0.1:5173 and choose New project. Enter a name and format, create the project, then close its details and refresh to see it again. Stop each process with Ctrl+C.
+Open http://127.0.0.1:5173 and choose New project. Enter a name and format, create the project, then import a video and refresh to see it again. Stop each process with Ctrl+C.
 
 ## Checks
 
@@ -39,9 +39,28 @@ The last check needs the running API. Both tool flags should be true. The automa
 
 Interactive docs at http://127.0.0.1:8000/docs. GET /api/health checks SQLite and runs both media tools with -version. GET /api/projects returns newest first. POST /api/projects accepts a name of 1–80 characters and an optional aspect of 16:9, 9:16 or 1:1. GET /api/projects/{key} returns saved project details.
 
-## Phase 2 files
+## Foundation files
 
 - src/, index.html, vite.config.js, tsconfig.json and package files implement the dashboard and dev proxy.
 - backend/main.py and backend/store.py implement the API and storage service.
 - test_foundation.py covers the API lifecycle.
 - Requirements files, .env.example and .gitignore define the local setup.
+
+## Media and shared contracts
+
+Use current FFmpeg and FFprobe on PATH for footage from outside the team. The fallback binaries are for trusted demonstration clips. Keep both servers on loopback. The default data folder is inside this checkout and may sync with OneDrive. Set SIMPLE_DATA outside synced folders for private material. Existing FRAMECUT_DATA configurations still work.
+
+POST /api/projects/{key}/media?name=sample.mp4 accepts the raw binary file. GET the collection for the library or append /{asset_id} for metadata. Append /preview.mp4 or /thumb.jpg to the asset URL for playback or the poster. Originals stay in storage and are never served by the media API. The dashboard sends files one at a time with progress. Processing runs in a thread while the request remains open. There is no resumable upload or background queue yet.
+
+Limits per clip are 500 MiB, 600 seconds, up to 4096 × 2160 pixels by area, and 300 seconds per processing command. MP4, MOV, M4V, WebM and MKV are accepted subject to decoder support. The preview uses H.264 and optional stereo AAC within 1280 × 720. Metadata describes the source. Use short trusted clips and allow disk space for both copies.
+
+## Foundation acceptance checks
+
+Run from the root after setup. The browser test uses installed Chrome, ports 5194 and 8194, and a separate database under data/browser-tests.
+
+    .venv\Scripts\python generate_contract.py
+    .venv\Scripts\python -m unittest -v test_foundation test_media
+    npm.cmd run build
+    node_modules\.bin\playwright.cmd test
+
+The generator refreshes src/schema.ts from FastAPI OpenAPI. The two backend tests passed for project persistence, invalid uploads, silent MP4 metadata, thumbnail, range response, project isolation and original byte equality. TypeScript and Vite passed. Chrome created a project, imported a generated MP4 with audio, reloaded the dashboard, reopened the project, verified the thumbnail and frame rate and played video past 0.5 seconds muted. Audible output, other containers and long clips remain unverified.
