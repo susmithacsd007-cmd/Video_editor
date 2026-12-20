@@ -1,3 +1,9 @@
+# Simple · Faculty demo
+
+[Install](INSTALL.md) · [Run the demo](FACULTY_DEMO.md) · [Architecture](ARCHITECTURE.md) · [API](API.md) · [Database](DATABASE.md) · [Tests and limitations](TEST_REPORT.md)
+
+Choose Open sample project to generate Afterglow. Import and analyse footage, review creative choices, approve changes and render the timeline. Use the right panel for assistant commands, editing tools, references and export.
+
 # Simple • AI video editing co-pilot
 
 Create a project, import videos, inspect their metadata and play local previews. Reopen projects from the dashboard after refreshing. [Architecture](ARCHITECTURE.md) describes future editing features. Choose Analyse source to inspect footage. Use Render preview to review and download a saved timeline.
@@ -200,3 +206,4 @@ Initial data audit found zero eligible labels and zero recordings. No trained mo
 Choose portrait 9:16, landscape 16:9 or square 1:1 at project creation. Save timeline changes and choose Render preview. The API queues a revision snapshot with POST /api/projects/{key}/renders/jobs?revision=N. The UI polls GET /api/projects/{key}/renders/jobs/{id} for queued, encoding, failed or done. The percentage uses FFmpeg encoded time over composition duration and reaches 100 after the encoder succeeds. Only then does Download MP4 appear. The preview and download point to one H.264/AAC file. Source proxies and short creative drafts remain separate.
 
 Run a single API process. Jobs are in memory, so restarting the API loses job status. Changing the revision hides the old preview. Wait for export before leaving the editor to keep its download link. The basic renderer limits and transition behaviour above still apply.
+

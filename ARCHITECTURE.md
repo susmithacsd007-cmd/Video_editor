@@ -203,3 +203,24 @@ Design only. Changed file is ARCHITECTURE.md. From the repository root use Power
     Get-Command python,node,ffmpeg,ffprobe
 
 Python and Node were found. FFmpeg and FFprobe were absent from the shell search path. Resolve during foundation setup. No application, API or media test suite exists yet.
+
+## Phase 10 • implemented integration
+
+The original plan above is historical. The current prototype runs the API and bounded thread queues in one process. Analysis and renders use separate workers. SQLite retains project snapshots and reports. See DATABASE.md and API.md for actual names, units and routes.
+
+```mermaid
+flowchart LR
+  Sample[Local Afterglow generator] --> Import[Upload and probe]
+  Import --> Monitor[Source player]
+  Monitor --> Analysis[Local analysis]
+  Analysis --> Assistant[Filtered events and cut proposals]
+  Assistant --> Draft[Creative draft]
+  Catalogue[Measured profiles and presets] --> Draft
+  Draft -->|Explicit approval| Timeline[SQLite timeline and undo history]
+  Timeline --> Render[FFmpeg revision snapshot]
+  Render --> Output[One MP4 for review and download]
+  Analysis --> Lab[Raw footage annotation]
+  Lab --> Split[Recording-group splits]
+  Split --> Model[Optional NumPy classifier]
+  Model --> Lab
+```
