@@ -12,6 +12,7 @@ from typing_extensions import Annotated
 
 from .store import Projects
 from .media import routes
+from .timeline import routes as timeline_routes
 
 import sys
 import static_ffmpeg
@@ -23,6 +24,7 @@ if bundled.is_dir():
 app = FastAPI(title="Simple local editor")
 projects = Projects(Path(os.getenv("SIMPLE_DATA") or os.getenv("FRAMECUT_DATA", "data")))
 app.include_router(routes(projects))
+app.include_router(timeline_routes(projects))
 
 
 class NewProject(BaseModel):

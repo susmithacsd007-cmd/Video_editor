@@ -56,6 +56,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/projects/{key}/timeline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read */
+        get: operations["read_api_projects__key__timeline_get"];
+        put?: never;
+        /** Execute */
+        post: operations["execute_api_projects__key__timeline_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/health": {
         parameters: {
             query?: never;
@@ -112,10 +130,79 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** Clip */
+        Clip: {
+            /** Id */
+            id: string;
+            /** Media */
+            media: string;
+            /**
+             * Track
+             * @enum {string}
+             */
+            track: "video" | "audio" | "caption";
+            /** Start */
+            start: number;
+            /** Source In */
+            source_in: number;
+            /** Source Out */
+            source_out: number;
+            /**
+             * Text
+             * @default
+             */
+            text: string;
+        };
+        /** Command */
+        Command: {
+            /** Revision */
+            revision: number;
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "add" | "split" | "trim" | "move" | "earlier" | "later" | "duplicate" | "delete" | "caption" | "undo" | "redo";
+            /**
+             * Target
+             * @default
+             */
+            target: string;
+            /**
+             * Track
+             * @default video
+             * @enum {string}
+             */
+            track: "video" | "audio" | "caption";
+            /**
+             * Position
+             * @default 0
+             */
+            position: number;
+            /** Source In */
+            source_in?: number | null;
+            /** Source Out */
+            source_out?: number | null;
+            /**
+             * Text
+             * @default
+             */
+            text: string;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** History */
+        History: {
+            /** Action */
+            action: string;
+            /** Target */
+            target: string;
+            /** Created */
+            created: string;
+            /** Applied */
+            applied: boolean;
         };
         /** MediaAsset */
         MediaAsset: {
@@ -167,6 +254,24 @@ export interface components {
             created_at: string;
             /** Revision */
             revision: number;
+        };
+        /** State */
+        State: {
+            timeline: components["schemas"]["Timeline"];
+            /** Revision */
+            revision: number;
+            /** History */
+            history: components["schemas"]["History"][];
+        };
+        /** Timeline */
+        Timeline: {
+            /** Tracks */
+            tracks: ("video" | "audio" | "caption")[];
+            /**
+             * Clips
+             * @default []
+             */
+            clips: components["schemas"]["Clip"][];
         };
         /** ValidationError */
         ValidationError: {
@@ -310,6 +415,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_api_projects__key__timeline_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["State"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    execute_api_projects__key__timeline_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Command"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["State"];
                 };
             };
             /** @description Validation Error */

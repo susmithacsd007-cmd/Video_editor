@@ -1,6 +1,6 @@
 # Simple • AI video editing co-pilot
 
-Create a project, import videos, inspect their metadata and play local previews. Reopen projects from the dashboard after refreshing. [Architecture](ARCHITECTURE.md) describes future editing features. Analysis, timeline and export are outside this foundation phase.
+Create a project, import videos, inspect their metadata and play local previews. Reopen projects from the dashboard after refreshing. [Architecture](ARCHITECTURE.md) describes future editing features. Analysis and export are outside this foundation phase.
 
 ## Windows setup
 
@@ -64,3 +64,21 @@ Run from the root after setup. The browser test uses installed Chrome, ports 519
     node_modules\.bin\playwright.cmd test
 
 The generator refreshes src/schema.ts from FastAPI OpenAPI. The two backend tests passed for project persistence, invalid uploads, silent MP4 metadata, thumbnail, range response, project isolation and original byte equality. TypeScript and Vite passed. Chrome created a project, imported a generated MP4 with audio, reloaded the dashboard, reopened the project, verified the thumbnail and frame rate and played video past 0.5 seconds muted. Audible output, other containers and long clips remain unverified.
+
+## Phase 2 • Timeline
+
+Select an imported source and choose + Video, + Source audio or enter text and choose + Caption. Each appends a full-length reference on its own lane. Audio uses the selected video's soundtrack. Adding the same audio over the video doubles it, so mute video in the preview to audition the separate track. Independent music file import is outside this phase.
+
+Click a block to select it and seek. Click the ruler or enter seconds in Playhead and press Enter. Split creates two new references at that point. Start and Move set an absolute position. In and Out are source seconds, and Trim leaves the timeline start fixed. Use the arrows to swap neighbours while retaining the gap. Duplicate appends to the lane. Delete leaves a gap. Captions have independent timing and editable text. Zoom changes the display scale. Switch between Source and Timeline above the player.
+
+GET /api/projects/{key}/timeline returns the timeline, history and revision. POST a command with the current revision to the same URL. backend/timeline.py validates commands and stores before/after snapshots in SQLite in the same transaction as the project update. Undo and redo restore content including clip IDs. Revision always increases to reject stale writes. Editing after undo discards the redo branch. The generated src/schema.ts reflects the API.
+
+Starts and half-open source bounds are integer microseconds. Duration equals source_out minus source_in at normal speed. Frame count is never used to infer presentation time. New proxies preserve variable presentation times. Reimport older sources if their original proxy converted frame rates. The live HTML player uses a shared clock with corrections above 80 ms. Buffering and clip changes may briefly interrupt playback. This is an interactive preview, with no frame-accurate export guarantee. Zoom, mute, selection and playhead are session controls.
+
+Run the Phase 2 checks after the foundation setup.
+
+    .venv\Scripts\python -m unittest -v test_foundation test_media test_timeline
+    npm.cmd run build
+    node_modules\.bin\playwright.cmd test
+
+test_timeline.py checks original byte preservation, exact snapshot equality across undo and redo, history branching, persistence, stale revisions, overlap rejection, mixed frame rates and a delayed audio fixture. The variable-rate fixture preserved all video PTS and audio start within 50 ms. import.spec.js exercises the editor in installed Chrome. Browser audio quality has not been assessed by ear.

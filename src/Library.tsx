@@ -1,6 +1,7 @@
 import {useEffect,useRef,useState} from 'react'
 import {ArrowLeft,Film,UploadCloud} from 'lucide-react'
 import type {components} from './schema'
+import {Editor} from './Editor'
 
 type Asset=components['schemas']['MediaAsset']
 type Project=components['schemas']['Project']
@@ -67,7 +68,7 @@ export function Library({project,close}:{project:Project,close:()=>void}){
           <span>{a.duration.toFixed(2)} s · {a.width} × {a.height}</span></div>
         </button>)}
       </aside>
-      <div className="min-w-0">
+      <Editor key={project.id} base={base} assets={assets} source={clip}>
         <h2>Source preview</h2>
         {clip?<><video className="w-full aspect-video rounded-xl bg-black" key={clip.id} controls playsInline
           onError={()=>report(['Playback failed. Reimport this video or try Chrome.'])}
@@ -78,7 +79,7 @@ export function Library({project,close}:{project:Project,close:()=>void}){
           <Film className="mx-auto mb-4"/>Import a video to preview it here
           <p>MP4, MOV, M4V, MKV or WebM · Up to 10 minutes</p>
         </article>}
-      </div>
+      </Editor>
     </main>
   </>
 }

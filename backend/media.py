@@ -64,7 +64,7 @@ def process(folder, name, key, size):
     run("ffmpeg", *options, "-nostdin", "-xerror", "-i", source, "-map",
         f"0:{video['index']}", "-map", "0:a:0?", "-vf",
         "scale=w='min(1280,iw)':h='min(720,ih)':force_original_aspect_ratio=decrease:force_divisible_by=2",
-        "-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p",
+        "-vsync", "0", "-enc_time_base", "-1", "-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p",
         "-c:a", "aac", "-ac", "2", "-movflags", "+faststart", folder / "preview.mp4")
     run("ffmpeg", "-v", "error", "-nostdin", "-i", folder / "preview.mp4",
         "-frames:v", "1", "-vf", "scale=320:-2", folder / "thumb.jpg")

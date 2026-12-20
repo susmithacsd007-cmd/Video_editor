@@ -1,0 +1,20 @@
+.timeline{background:#191a1c;border:1px solid #323337;padding:16px;border-radius:16px;font-size:13px}
+.tools,.tools label{display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-size:13px}
+.tools button{border-radius:7px;background:#2c2e32;padding:8px 10px;gap:6px}
+.tools button[aria-pressed=true]{color:#ccfc70;background:#333d27}
+.tools button:disabled{opacity:.38;cursor:default}
+.tools svg{width:16px;height:16px}
+.tools input{margin:0;width:130px;padding:7px;accent-color:#ccfc70}
+.tools input[type=number]{width:98px;font-variant-numeric:tabular-nums}
+.lanes{padding-top:28px;text-transform:capitalize;color:#bbb;min-width:74px}
+.lanes div,.timeline .row{height:46px;line-height:46px;border-top:1px solid #343537;position:relative}
+.ruler{height:28px;cursor:crosshair}
+.ruler span{position:absolute;font-size:11px;border-left:1px solid #787878;padding-left:5px}
+.timeline .piece{position:absolute;display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;text-indent:8px;text-align:left;background:#365786;top:3px;height:39px;line-height:36px;border-radius:6px;min-width:1px;box-shadow:inset 0 0 0 1px #0f1114}
+.audio .piece{background:#256755}
+.caption .piece{background:#65468e}
+.timeline .piece[aria-pressed=true]{box-shadow:inset 0 0 0 2px #ccfc70}
+.needle{pointer-events:none;position:absolute;top:0;bottom:0;width:2px;background:#ff826a}
+.needle:before{content:'';position:absolute;border:6px solid transparent;border-top:10px solid #ff826a;left:-5px}
+.timeline summary{margin-top:16px;color:#bfc1c5;cursor:pointer}
+
