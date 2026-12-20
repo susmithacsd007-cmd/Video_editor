@@ -1,0 +1,23 @@
+@import "tailwindcss";
+body{background:#101112;color:#f3f4f2;font:16px/1.5 system-ui}
+header{border-bottom:1px solid #292a2c;padding:20px 0;font-size:21px;font-weight:700}
+header>div,main{width:min(1120px,91%);margin:auto}
+span,p{color:#a4a6ac;font-size:14px;font-weight:400}
+section{background:linear-gradient(110deg,#202222 40%,#30382b);border-radius:24px;position:relative;overflow:hidden;padding:clamp(24px,5vw,64px);margin:48px 0}
+small{color:#ccfc70;letter-spacing:.18em;font-weight:600;font-size:11px}
+h1{font-size:clamp(38px,5vw,66px);font-weight:600;letter-spacing:-.055em}
+h2{font-size:22px;font-weight:600;margin-bottom:20px;overflow-wrap:anywhere}
+button{display:flex;align-items:center;gap:10px;cursor:pointer}
+button:hover{filter:brightness(1.18)}
+button:disabled{opacity:.6}
+.primary{background:#ccfc70;color:#161913;margin-top:28px;border-radius:10px;padding:12px 20px;font-weight:600}
+article,.card,dialog{padding:24px;background:#1b1c1e;border-radius:16px;border:1px solid #303134}
+article{padding:60px 14px;background:transparent;border-style:dashed}
+p{margin-top:6px}
+dialog{margin:auto;color:white;width:min(420px,92%)}
+dialog::backdrop{background:#000a}
+input,select{display:block;background:#101112;padding:12px;border-radius:8px;width:100%;margin:6px 0 18px}
+.art{position:absolute;right:23%;top:45%}
+i{position:absolute;width:190px;height:260px;border:2px solid #ccfc70;border-radius:35px;transform-origin:10% 0}
+@media(max-width:800px){.art{opacity:.12}}
+
