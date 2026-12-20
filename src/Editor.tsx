@@ -5,6 +5,9 @@ import './timeline.css'
 import {Suggestions} from './Suggestions'
 import {Inspector,Output} from './Inspector'
 import {Creative} from './Creative'
+import {Lab} from './Lab'
+import {Analysis} from './Analysis'
+import {SlidersHorizontal,Download,Sparkles,ScissorsLineDashed} from 'lucide-react'
 
 type Model=components['schemas']
 type Clip=Model['Clip']
@@ -34,7 +37,7 @@ function Player({clips,time,base,playing,muted}:{clips:Clip[],time:number,base:s
   </div>
 }
 
-export function Editor({base,assets,source,children}:{base:string,assets:Asset[],source?:Asset,children:ReactNode}){
+export function Editor({base,assets,source,children,player}:{base:string,assets:Asset[],source?:Asset,children:ReactNode,player:React.RefObject<HTMLVideoElement|null>}){
   const url=base.replace(/media$/,'timeline')
   const [state,set]=useState<Model['State']>()
   const [error,fail]=useState('')
@@ -91,8 +94,13 @@ export function Editor({base,assets,source,children}:{base:string,assets:Asset[]
   const spacing=zoom>=55?1:zoom>=15?5:15
   const width=Math.max(800,seconds(duration)*zoom+180)
   const index=clips.filter(c=>c.track===selected?.track).findIndex(c=>c.id===id)
+  function reveal(selector:string){
+    const node=document.querySelector<HTMLElement>(selector)
+    if(node instanceof HTMLDetailsElement)node.open=true
+    node?.scrollIntoView({block:'nearest'})
+  }
   return <>
-    <div className="min-w-0">
+    <div className="monitor min-w-0">
       <div className="tools mb-3">
         <button aria-pressed={!program} onClick={()=>{view(false);play(false)}}>Source</button>
         <button aria-pressed={program} onClick={()=>view(true)}>Timeline</button>
@@ -114,7 +122,28 @@ export function Editor({base,assets,source,children}:{base:string,assets:Asset[]
         <button disabled={!caption.trim()} onClick={()=>send('add',{target:source?.id,track:'caption',text:caption})}>+ Caption</button>
       </fieldset>
     </div>
-    <div className="timeline md:col-span-2 min-w-0">
+    <aside className="studio">
+      <nav className="tools">
+        <button onClick={()=>reveal('.intel')} disabled={!source||source.music}><Sparkles/>Assistant</button>
+        <button onClick={()=>reveal('.review')}><ScissorsLineDashed/>Cuts {state?.suggestions.length}</button>
+        <button onClick={()=>reveal('.studio form.panel')} disabled={!selected}><SlidersHorizontal/>Effects</button>
+        <button onClick={()=>reveal('.exportBox')} disabled={!clips.some(c=>c.track==='video')}><Download/>Export</button>
+      </nav>
+      {source&&!source.music?<Analysis key={source.id} url={base+'/'+source.id+'/analysis'} seek={t=>{
+        play(false);view(false)
+        requestAnimationFrame(()=>{if(player.current){player.current.pause();player.current.currentTime=t}})
+      }}/>:<p>Choose a video to analyse its scenes and speech.</p>}
+      {state&&<Creative key={'choices'+state.revision} {...{url,assets,source,state,busy}}
+        stop={()=>{play(false);view(true)}} apply={fields=>send('creative',fields)}/>}
+      {state&&<Suggestions key={state.revision+':'+state.suggestions.map(s=>s.id).join(',')}
+        items={state.suggestions} assets={assets} busy={busy}
+        refresh={()=>send()} stop={()=>{play(false);view(true)}}
+        decide={(action,suggestions)=>send(action,{suggestions})}/>}
+      {selected&&<fieldset disabled={busy}><Inspector key={id+state?.revision} clip={selected} send={send}/></fieldset>}
+      {source&&!source.music&&<Lab key={source.id+'lab'} url={base+'/'+source.id}/>}
+      {state&&clips.some(c=>c.track==='video')&&<div className="exportBox"><h2>Export</h2><Output key={'output'+state.revision} revision={state.revision} url={base.replace(/media$/,'renders')} stop={()=>{play(false);view(true)}}/></div>}
+    </aside>
+    <div className="timeline min-w-0">
       <div className="tools">
         <button disabled={busy||!state?.history.some(h=>h.applied)} onClick={()=>send('undo')}><Undo2/>Undo</button>
         <button disabled={busy||!state?.history.some(h=>!h.applied)} onClick={()=>send('redo')}><Redo2/>Redo</button>
@@ -128,12 +157,6 @@ export function Editor({base,assets,source,children}:{base:string,assets:Asset[]
         <label className="ml-auto">Zoom<input type="range" min="3" max="180" value={zoom} onChange={e=>scale(+e.target.value)}/></label>
       </div>
       {error&&<p role="alert">{error}</p>}
-      {state&&<Creative key={'choices'+state.revision} {...{url,assets,source,state,busy}}
-        stop={()=>{play(false);view(true)}} apply={fields=>send('creative',fields)}/>}
-      {state&&<Suggestions key={state.revision+':'+state.suggestions.map(s=>s.id).join(',')}
-        items={state.suggestions} assets={assets} busy={busy}
-        refresh={()=>send()} stop={()=>{play(false);view(true)}}
-        decide={(action,suggestions)=>send(action,{suggestions})}/>}
       <div className="flex my-3">
         <div className="lanes">{state?.timeline.tracks.map(t=><div key={t}>{t}</div>)}</div>
         <div className="overflow-x-auto grow">
@@ -170,8 +193,6 @@ export function Editor({base,assets,source,children}:{base:string,assets:Asset[]
           {selected.track==='caption'&&<><input name="text" aria-label="Caption text" defaultValue={selected.text}/><button value="caption">Update caption</button></>}
         </form>}
       </div>
-      {selected&&<fieldset disabled={busy}><Inspector key={id+state?.revision} clip={selected} send={send}/></fieldset>}
-      {state&&clips.some(c=>c.track==='video')&&<Output key={'output'+state.revision} revision={state.revision} url={base.replace(/media$/,'renders')} stop={()=>{play(false);view(true)}}/>}
       <details><summary>Edit history · {state?.history.length||0}</summary>
         {state?.history.map((h,i)=><p key={i}>{i+1}. {h.action} · {h.created} UTC {h.applied?'':' · undone'}</p>)}
       </details>

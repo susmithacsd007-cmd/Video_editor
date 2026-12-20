@@ -1,0 +1,58 @@
+.demo.primary{background:#ffffff0a;border:1px solid #ffffff38;color:white}
+body:has(.workspace){background:#0d0e10}
+.projectbar{padding:13px 0;background:#16181b}
+.projectbar>div,.workspace{width:calc(100% - 32px);max-width:1860px}
+.projectbar button{color:#ccfc70;font-weight:720;font-size:19px}
+.projectbar span:last-child{border:1px solid #46494c;padding:4px 12px;border-radius:8px}
+.workspace{display:grid;grid-template-columns:clamp(212px,18vw,290px) minmax(0,1fr) clamp(330px,29vw,460px);gap:12px;margin:14px auto;align-items:stretch;font-size:14px}
+.workspace>aside,.workspace>.monitor,.workspace>.timeline{background:#181a1e;border:1px solid #303237;border-radius:16px;padding:14px;min-width:0}
+.workspace>aside,.monitor{height:clamp(455px,58vh,840px);overflow:auto;scrollbar-width:thin;scrollbar-color:#46494e transparent}
+.workspace h2{font-size:17px;margin:0 0 12px}
+.workspace h3{font-size:14px;margin-top:10px}
+.workspace p{font-size:12px;line-height:1.55}
+.workspace .drop{padding:17px 4px}
+.workspace .asset img{width:32%}
+.workspace .asset span,.workspace .drop span{font-size:11px}
+.workspace .asset{padding:7px;font-size:13px}
+.workspace .monitor>video,.workspace .monitor>.aspect-video{height:clamp(210px,32vh,520px);width:100%;object-fit:contain;background:black;border-radius:10px}
+.workspace .monitor article{background:#101114}
+.workspace .tools button{font-size:12px}
+.workspace button:disabled{cursor:default}
+.workspace .monitor fieldset button:first-child:not(:disabled){background:#ccfc70;color:#121710}
+.workspace .studio{padding:0 11px 12px;scroll-padding-top:62px}
+.studio nav{position:sticky;top:0;z-index:2;padding:12px 0;background:#181a1e;border-bottom:1px solid #383a40;justify-content:space-between;gap:3px}
+.workspace .studio nav button{padding:7px 5px;gap:4px;font-size:11px}
+.studio nav svg{width:13px;height:13px;color:#ccfc70}
+.studio input,.studio select{min-width:0;max-width:100%}
+.studio fieldset{min-width:0}
+.studio .panel,.studio .review,.studio .intel{margin:9px 0;padding:12px;border:1px solid #30343b;background:#101215;border-radius:12px}
+.studio .intel strong{font-size:13px}
+.studio .intel button{font-size:12px}
+.studio details summary{color:#eceef1;font-size:13px;font-weight:600}
+.studio details[open]>summary{color:#ccfc70;margin-bottom:10px}
+.studio .findings button{flex-wrap:wrap}
+.studio .creative .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.studio .creative .grid button{padding:10px;gap:6px;align-content:space-between;font-size:13px}
+.studio .creative small{font-size:10px;color:#c4c6cb}
+.studio .proposal label{flex-wrap:wrap;gap:6px}
+.studio .proposal label strong{max-width:85%;font-size:12px}
+.studio .proposal span{margin:0}
+.studio form.panel{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.studio form.panel label{justify-content:space-between}
+.studio form.panel input[type=number]{width:87px}
+.studio form.panel strong{text-transform:capitalize}
+.studio .exportBox{margin-top:16px}
+.studio .exportBox a{color:#ccfc70}
+.workspace .timeline{grid-column:1/-1}
+.timeline .piece{font-size:12px;font-weight:600}
+.workspace .timeline .row{background:repeating-linear-gradient(90deg,#111215 0 59px,#24262a 59px 60px)}
+.workspace .lanes{font-size:12px;font-weight:600}
+.workspace .ruler{overflow:hidden}
+.workspace .timeline .needle{background:#ff896f}
+.workspace :focus-visible{outline:2px solid #ccfc70;outline-offset:2px}
+.intel .ask{display:flex;align-items:center;gap:6px;margin:12px 0}
+.intel .ask input{background:#23272b;padding:10px;font-size:12px;margin:0}
+.intel .ask button{border-radius:8px;color:#ccfc70;padding:9px;background:#2b3526}
+@media(max-width:1100px){.workspace{grid-template-columns:200px minmax(0,1fr) 310px;gap:7px;width:98%}.workspace .studio nav svg{display:none}}
+@media(max-width:900px){.workspace{grid-template-columns:1fr}.workspace>aside,.monitor{height:auto;max-height:540px}}
+

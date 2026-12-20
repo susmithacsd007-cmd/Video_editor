@@ -37,12 +37,34 @@ export function Analysis({url,seek}:{url:string,seek:(t:number)=>void}){
     return ()=>{controller.current?.abort();clearTimeout(timer.current)}
   },[url])
   const events=result?.events||[]
+  const [answer,respond]=useState('')
+  function ask(text:string){
+    const q=text.toLowerCase()
+    if(/style|energetic|cinematic/.test(q)){
+      const panel=document.querySelector<HTMLDetailsElement>('.creative')
+      if(panel){panel.open=true;panel.scrollIntoView({block:'nearest'})}
+      respond('Choose a style, then review its draft before approving.')
+      return
+    }
+    if(result?.status!=='done'){respond('Choose Analyse source first.');return}
+    const kind=/pause|quiet|silen/.test(q)?'Silence':/scene|shot/.test(q)?'Scene boundary':
+      /caption|transcri/.test(q)?'Transcript':/speak|voice|speech/.test(q)?'Voice activity':
+      /repeat|retake/.test(q)?'Possible repeated take':/blur/.test(q)?'Possible blur':''
+    if(!kind){respond('Ask about pauses, scenes, speech, captions, repeats, blur or styles.');return}
+    const matches=events.filter(e=>e.kind===kind)
+    choose(matches.length?kind:'')
+    if(matches.length)seek(matches[0].start)
+    respond(matches.length?matches.length+' matches. Showing the first at '+stamp(matches[0].start)+'. '+
+      (kind==='Silence'?'Use + Video and review Cuts before removing pauses.':kind==='Transcript'?'Use Add transcript captions to place cues on the timeline.':'Select another result to seek.'):'No matches for '+kind.toLowerCase()+'.')
+  }
   return <div className="intel">
     <div className="flex items-center justify-between gap-2">
-      <strong>Simple Intelligence</strong>
+      <strong>AI assistant</strong>
       <button disabled={pending} onClick={()=>load(true)}><ScanLine size={16}/>
         {result?.status==='done'?'Analyse again':'Analyse source'}</button>
     </div>
+    <form className="ask" onSubmit={e=>{e.preventDefault();ask(String(new FormData(e.currentTarget).get('question')))}}><input name="question" aria-label="Ask Simple" placeholder="Find pauses or scenes…"/><button>Ask</button></form>
+    <p role="status">{answer||'Local commands · Ask about speech, cuts or styles.'}</p>
     {error&&<button role="alert" onClick={()=>load()}>{error} Retry</button>}
     {result?.status==='running'&&<div role="status"><p>{result.stage} · {result.progress}%</p>
       <progress max={100} value={result.progress}/></div>}

@@ -2,8 +2,6 @@ import {useEffect,useRef,useState} from 'react'
 import {ArrowLeft,Film,UploadCloud} from 'lucide-react'
 import type {components} from './schema'
 import {Editor} from './Editor'
-import {Analysis} from './Analysis'
-import {Lab} from './Lab'
 
 type Asset=components['schemas']['MediaAsset']
 type Project=components['schemas']['Project']
@@ -50,11 +48,11 @@ export function Library({project,close}:{project:Project,close:()=>void}){
     show('')
   }
   return <>
-    <header><div className="flex items-center gap-5">
+    <header className="projectbar"><div className="flex items-center gap-5">
       <button disabled={!!status} onClick={close} aria-label="Back to projects"><ArrowLeft/>Simple</button>
       <span className="truncate">/　{project.name}</span><span className="ml-auto">{project.aspect}</span>
     </div></header>
-    <main className="grid gap-6 py-9 md:grid-cols-[300px_minmax(0,1fr)]">
+    <main className="workspace">
       <aside className="min-w-0">
         <h2>Media <span>{assets.length}</span></h2>
         <input hidden ref={input} type="file" multiple accept=".mp4,.mov,.webm,.mkv,.m4v,.mp3,.m4a,.wav,.flac"
@@ -71,16 +69,11 @@ export function Library({project,close}:{project:Project,close:()=>void}){
           <span>{a.duration.toFixed(2)} s · {a.width} × {a.height}</span></div>
         </button>)}
       </aside>
-      <Editor key={project.id} base={base} assets={assets} source={clip}>
-        <h2>Source preview</h2>
+      <Editor key={project.id} base={base} assets={assets} source={clip} player={player}>
         {clip?.music?<><h3>{clip.name}</h3><audio controls src={base+'/'+clip.id+'/preview.mp4'}/></>:clip?<><video ref={player} className="w-full aspect-video rounded-xl bg-black" key={clip.id} controls playsInline
           onError={()=>report(['Playback failed. Reimport this video or try Chrome.'])}
           poster={base+'/'+clip.id+'/thumb.jpg'} src={base+'/'+clip.id+'/preview.mp4'}/>
           <h3 className="mt-5 break-all">{clip.name}</h3>
-          <Lab key={clip.id+'lab'} url={base+'/'+clip.id}/>
-          <Analysis key={clip.id} url={base+'/'+clip.id+'/analysis'} seek={t=>{
-            if(player.current){player.current.pause();player.current.currentTime=t}
-          }}/>
           <p>{clip.width} × {clip.height}　·　{clip.fps.toFixed(2)} fps　·　{clip.duration.toFixed(2)} s　·　{clip.codec}　·　{clip.audio?'Audio':'No audio'}　·　{(clip.size/1048576).toFixed(2)} MiB</p>
         </>:<article className="aspect-video grid place-content-center text-center">
           <Film className="mx-auto mb-4"/>Import a video to preview it here

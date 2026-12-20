@@ -4,7 +4,7 @@ import {execFileSync} from 'node:child_process'
 test('import, reopen and play', async ({page}, info)=>{
   test.setTimeout(90000)
   const path=info.outputPath('sample.mp4')
-  execFileSync('.venv/Scripts/python.exe',['-c',
+  execFileSync(process.env.SIMPLE_PYTHON||'.venv/Scripts/python.exe',['-c',
     'import backend.main,sys,subprocess; subprocess.run(sys.argv[1:],check=True)',
     'ffmpeg','-loglevel','error','-f','lavfi','-i','testsrc2=size=640x360:rate=25:duration=4',
     '-f','lavfi','-i','sine=duration=4','-c:v','libx264','-c:a','aac',path])

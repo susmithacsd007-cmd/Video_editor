@@ -2,6 +2,7 @@ import {createRoot} from 'react-dom/client'
 import {useEffect,useState} from 'react'
 import {Clapperboard, Plus, ArrowUpRight, HardDrive, X, Film} from 'lucide-react'
 import './style.css'
+import './workspace.css'
 
 import {Library} from './Library'
 import type {components} from './schema'
@@ -27,6 +28,19 @@ function Dashboard(){
     request<Project[]>('').then(rows=>{setItems(rows);setReady(true)}).catch(e=>fail(e.message))
   }
   useEffect(load,[])
+  async function sample(){
+    setBusy(true);fail('')
+    try{
+      const response=await fetch('/api/sample.mp4')
+      if(!response.ok)throw Error('Sample unavailable. Check Windows speech and FFmpeg.')
+      const file=await response.blob()
+      const p=await request<Project>('',{name:'Afterglow · '+(items.length+1),aspect:'16:9'})
+      setItems(rows=>[p,...rows])
+      const upload=await fetch('/api/projects/'+p.id+'/media?name=Afterglow.mp4',{method:'POST',body:file})
+      if(!upload.ok)throw Error('Could not import the landscape sample.')
+      select(p)
+    }catch(e){fail((e as Error).message)}finally{setBusy(false)}
+  }
   async function save(form:HTMLFormElement){
     setBusy(true)
     fail('')
@@ -50,7 +64,8 @@ function Dashboard(){
           <small>AI VIDEO CO-PILOT</small>
           <h1>Your projects</h1>
           <p>Create a project and choose your video format.</p>
-          <button className="primary" disabled={!ready} onClick={()=>create(true)}><Plus size={19}/>New project</button>
+          <div className="flex flex-wrap gap-3"><button className="primary" disabled={!ready||busy} onClick={()=>create(true)}><Plus size={19}/>New project</button>
+          <button className="primary demo" disabled={!ready||busy} onClick={sample}><Film size={18}/>{busy&&!creating?'Preparing sample…':'Open sample project'}</button></div>
         </div>
       </section>
       <h2>Recent projects <span>{items.length}</span></h2>

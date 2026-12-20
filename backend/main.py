@@ -13,6 +13,7 @@ from typing_extensions import Annotated
 from .store import Projects
 from .media import routes
 from .lab import routes as lab_routes
+from .sample import routes as sample_routes
 from .render import routes as render_routes
 from .styles import routes as style_routes
 from .analysis import routes as analysis_routes
@@ -29,6 +30,7 @@ app = FastAPI(title="Simple local editor")
 projects = Projects(Path(os.getenv("SIMPLE_DATA") or os.getenv("FRAMECUT_DATA", "data")))
 app.include_router(routes(projects))
 app.include_router(lab_routes(projects))
+app.include_router(sample_routes(projects))
 app.include_router(timeline_routes(projects))
 app.include_router(analysis_routes(projects))
 app.include_router(render_routes(projects))
