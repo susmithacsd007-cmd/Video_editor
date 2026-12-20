@@ -115,7 +115,14 @@ def routes(store):
             raise HTTPException(404, "Video not found")
         return row
 
-    @router.get("/{asset_id}/{kind}")
+    @router.get("/{asset_id}/preview.mp4")
+    def preview(key: str, asset_id: str):
+        return stream(key, asset_id, "preview.mp4")
+
+    @router.get("/{asset_id}/thumb.jpg")
+    def thumbnail(key: str, asset_id: str):
+        return stream(key, asset_id, "thumb.jpg")
+
     def stream(key: str, asset_id: str, kind: str):
         metadata(key, asset_id)
         if kind not in ("preview.mp4", "thumb.jpg"):

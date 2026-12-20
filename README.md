@@ -1,6 +1,6 @@
 # Simple • AI video editing co-pilot
 
-Create a project, import videos, inspect their metadata and play local previews. Reopen projects from the dashboard after refreshing. [Architecture](ARCHITECTURE.md) describes future editing features. Analysis and export are outside this foundation phase.
+Create a project, import videos, inspect their metadata and play local previews. Reopen projects from the dashboard after refreshing. [Architecture](ARCHITECTURE.md) describes future editing features. Choose Analyse source to inspect footage. Export is planned.
 
 ## Windows setup
 
@@ -82,3 +82,33 @@ Run the Phase 2 checks after the foundation setup.
     node_modules\.bin\playwright.cmd test
 
 test_timeline.py checks original byte preservation, exact snapshot equality across undo and redo, history branching, persistence, stale revisions, overlap rejection, mixed frame rates and a delayed audio fixture. The variable-rate fixture preserved all video PTS and audio start within 50 ms. import.spec.js exercises the editor in installed Chrome. Browser audio quality has not been assessed by ear.
+
+## Phase 3 • Simple Intelligence
+
+From the repository root with the existing Windows virtual environment, install the updated dependencies and download the public [Systran faster-whisper tiny weights](https://huggingface.co/Systran/faster-whisper-tiny) once.
+
+    .venv\Scripts\python -m pip install -r requirements.lock
+    .venv\Scripts\python setup_speech.py
+    .venv\Scripts\python -m uvicorn backend.main:app --port 8000
+
+Run npm.cmd run dev in a second terminal. In Source, choose a video and click Analyse source. Follow the stage indicator, expand Contact sheet, filter results and click an event to seek. Reopening a project retrieves the saved report. Analysis never edits the timeline.
+
+Set SIMPLE_WHISPER to another local faster-whisper model directory to change models. Default data/models/tiny is relative to the repository even with custom project storage. Inference uses CPU int8. Media stays local to the application. The model setup contacts Hugging Face and sends no media. Missing weights leave voice detection and visual results available. Use a non-synced data directory to avoid OS cloud backup.
+
+POST /api/projects/{key}/media/{asset_id}/analysis queues a run. GET the same path for progress or the saved SQLite report, with start and end in source seconds. GET /sheet or /0, /1 etc. appended to that URL returns JPEGs. One thread handles queued work. Run one API process. Restarting interrupts jobs and requires resubmission. Stage progress is approximate.
+
+- PyAV decodes the timestamped proxy. PySceneDetect compares every frame at reduced resolution (content threshold 22). Cuts closer than 200 ms are merged. OpenCV samples up to about 8 times per second. The sheet shows up to 12 scenes, with individual thumbnails available for all scenes.
+- A persistent histogram change across a boundary suggests a shot change. Partial palette overlap is only a weak clue for a possible viewpoint change. Lighting, graphics and edits can trigger false matches. No camera or speaker is identified. Low Laplacian variance with sufficient contrast and repeated optical flow reversals flag possible blur and shake. Slow focus shifts and deliberate motion can be misclassified.
+- FFmpeg extracts mono 16 kHz audio from the original and aligns it to source time. Silence is below −35 dBFS RMS for 600 ms. Silero VAD gaps of at least 1.2 seconds between speech spans are pause candidates. Whisper segment timestamps and text are estimates. Similar transcripts of at least four words in the previous 30 phrases can indicate repeated takes. Repeated wording may be intentional.
+
+### Verification
+
+Generate the local Windows speech fixture before running the tests. Use an English system voice and the default tiny model.
+
+    powershell.exe -NoProfile -File make_fixture.ps1
+    .venv\Scripts\python -m unittest -v test_foundation test_media test_timeline test_analysis
+    .venv\Scripts\python generate_contract.py
+    npm.cmd run build
+    node_modules\.bin\playwright.cmd test --workers=1
+
+The controlled fixture has a 5-second cut and two identical spoken phrases. Additional local checks used [OpenCV street footage](https://github.com/opencv/opencv/blob/4.x/samples/data/vtest.avi) and [Whisper speech test audio](https://github.com/openai/whisper/blob/main/tests/jfk.flac) combined for testing. These files are not distributed. A continuous 795-frame sample produced one scene. Controlled frame shifts and Gaussian blur triggered the corresponding estimates. These checks do not measure accuracy across arbitrary footage.

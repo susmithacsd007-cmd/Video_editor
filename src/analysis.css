@@ -1,0 +1,14 @@
+.intel{margin:12px 0;padding:14px;background:#1c1e21;border:1px solid #34373a;border-radius:14px;font-size:14px}
+.intel>.flex>button{background:#ccfc70;color:#17200e;padding:8px 12px;border-radius:9px;font-weight:600}
+.intel progress{width:100%;accent-color:#ccfc70}
+.intel summary{cursor:pointer;color:#ccfc70;margin:10px 0}
+.intel select{width:auto;max-width:70%;margin:8px 0;padding:8px}
+.findings{max-height:300px;overflow:auto}
+.findings button{border-top:1px solid #34373a;padding:10px 4px;text-align:left;width:100%}
+.findings button:hover{background:#26282b}
+.findings time{font:12px monospace;color:#ccfc70;min-width:128px}
+.findings img{width:74px}
+.intel p,.intel span{font-size:12px}
+.intel em{font:11px system-ui;color:#d6c494}
+@media(max-width:680px){.findings button{flex-wrap:wrap}}
+

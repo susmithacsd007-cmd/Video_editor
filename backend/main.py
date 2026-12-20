@@ -12,6 +12,7 @@ from typing_extensions import Annotated
 
 from .store import Projects
 from .media import routes
+from .analysis import routes as analysis_routes
 from .timeline import routes as timeline_routes
 
 import sys
@@ -25,6 +26,7 @@ app = FastAPI(title="Simple local editor")
 projects = Projects(Path(os.getenv("SIMPLE_DATA") or os.getenv("FRAMECUT_DATA", "data")))
 app.include_router(routes(projects))
 app.include_router(timeline_routes(projects))
+app.include_router(analysis_routes(projects))
 
 
 class NewProject(BaseModel):

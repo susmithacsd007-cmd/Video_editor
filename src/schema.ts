@@ -39,15 +39,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/projects/{key}/media/{asset_id}/{kind}": {
+    "/api/projects/{key}/media/{asset_id}/preview.mp4": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Stream */
-        get: operations["stream_api_projects__key__media__asset_id___kind__get"];
+        /** Preview */
+        get: operations["preview_api_projects__key__media__asset_id__preview_mp4_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{key}/media/{asset_id}/thumb.jpg": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Thumbnail */
+        get: operations["thumbnail_api_projects__key__media__asset_id__thumb_jpg_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -68,6 +85,41 @@ export interface paths {
         put?: never;
         /** Execute */
         post: operations["execute_api_projects__key__timeline_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{key}/media/{asset_id}/analysis": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get */
+        get: operations["get_api_projects__key__media__asset_id__analysis_get"];
+        put?: never;
+        /** Start */
+        post: operations["start_api_projects__key__media__asset_id__analysis_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{key}/media/{asset_id}/analysis/{image}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Image */
+        get: operations["image_api_projects__key__media__asset_id__analysis__image__get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -188,6 +240,24 @@ export interface components {
              */
             text: string;
         };
+        /** Event */
+        Event: {
+            /** Kind */
+            kind: string;
+            /** Start */
+            start: number;
+            /** End */
+            end: number;
+            /** Detail */
+            detail: string;
+            /**
+             * Uncertain
+             * @default false
+             */
+            uncertain: boolean;
+            /** Thumbnail */
+            thumbnail?: number | null;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -254,6 +324,45 @@ export interface components {
             created_at: string;
             /** Revision */
             revision: number;
+        };
+        /** Report */
+        Report: {
+            /**
+             * Status
+             * @default idle
+             * @enum {string}
+             */
+            status: "idle" | "running" | "done" | "failed";
+            /**
+             * Stage
+             * @default
+             */
+            stage: string;
+            /**
+             * Progress
+             * @default 0
+             */
+            progress: number;
+            /**
+             * Events
+             * @default []
+             */
+            events: components["schemas"]["Event"][];
+            /**
+             * Warnings
+             * @default []
+             */
+            warnings: string[];
+            /**
+             * Frames
+             * @default 0
+             */
+            frames: number;
+            /**
+             * Samples
+             * @default 0
+             */
+            samples: number;
         };
         /** State */
         State: {
@@ -395,14 +504,45 @@ export interface operations {
             };
         };
     };
-    stream_api_projects__key__media__asset_id___kind__get: {
+    preview_api_projects__key__media__asset_id__preview_mp4_get: {
         parameters: {
             query?: never;
             header?: never;
             path: {
                 key: string;
                 asset_id: string;
-                kind: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    thumbnail_api_projects__key__media__asset_id__thumb_jpg_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                asset_id: string;
             };
             cookie?: never;
         };
@@ -481,6 +621,103 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["State"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_api_projects__key__media__asset_id__analysis_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                asset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Report"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_api_projects__key__media__asset_id__analysis_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                asset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Report"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    image_api_projects__key__media__asset_id__analysis__image__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                asset_id: string;
+                image: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
             /** @description Validation Error */
