@@ -224,3 +224,7 @@ flowchart LR
   Split --> Model[Optional NumPy classifier]
   Model --> Lab
 ```
+
+## Studio clocks and review
+
+The editor refreshes revision-bound proposals on completed reports. The clip maps source microseconds to project time by subtracting the scaled source-in timestamp from the scaled source timestamp and adding the project start. Speed changes shift subsequent clips on the same lane. Source trims, cuts, shot markers, transcript placement and speech intervals share this mapping. FFmpeg uses setpts plus atempo. Motion and joins run on the output clock. The rendered monitor follows native media time and the timing player uses the project clock.

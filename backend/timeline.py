@@ -28,7 +28,10 @@ class Clip(BaseModel):
 
     @property
     def end(self):
-        return self.start + self.source_out - self.source_in
+        return self.at(self.source_out)
+
+    def at(self, source):
+        return self.start + int(source/self.fx.speed) - int(self.source_in/self.fx.speed)
 
 
 class Timeline(BaseModel):
@@ -38,7 +41,7 @@ class Timeline(BaseModel):
 
 class Command(BaseModel):
     revision: int
-    action: Literal["add", "split", "trim", "move", "earlier", "later", "duplicate",
+    action: Literal["add", "split", "fit", "trim", "move", "earlier", "later", "duplicate",
                     "delete", "caption", "undo", "redo", "approve", "reject","properties","transcribe","creative"]
     choice: Choice | None = None
     token: str = ""
@@ -88,10 +91,23 @@ def edit(timeline, cmd, assets):
         require(c, "Select a clip.")
         lane = [v for v in clips if v.track == c.track]
         if action=="properties":
+            old_end=c.end
+            require(c.track=="video" or cmd.fx.speed==c.fx.speed,"Change speed on the video lane.")
             c.fx=cmd.fx
+            for item in lane:
+                if item.start>=old_end:
+                    item.start+=c.end-old_end
+        elif action=="fit":
+            require(c.track=="audio" and len(lane)==1,"Fit one audio clip at a time.")
+            stop=max((v.end for v in clips if v.track=="video"),default=0)
+            require(stop,"Add video first.")
+            from .effects import fit_audio
+            clips.remove(c)
+            clips.extend(fit_audio(c,stop))
         elif action == "split":
             require(c.start < cmd.position < c.end, "Split inside the selected clip.")
-            cut = c.source_in + cmd.position - c.start
+            cut = c.source_in + round((cmd.position - c.start)*c.fx.speed)
+            require(c.at(cut)==cmd.position,"Choose an even microsecond at half speed.")
             c.origin = c.origin or c.id
             right = c.model_copy(update=dict(id=uuid4().hex, source_in=cut, start=cmd.position))
             c.source_out = cut
@@ -127,7 +143,7 @@ def validate(clips, assets):
     ends = {}
     for item in clips:
         limit = round(assets[item.media]["duration"] * 1000000)
-        require(0 <= item.source_in < item.source_out <= limit, "Invalid source interval.")
+        require(item.end>item.start and 0 <= item.source_in < item.source_out <= limit, "Invalid source interval.")
         require(item.start >= ends.get(item.track, 0), "Clips on this track cannot overlap.")
         require(item.track != "caption" or item.text, "Enter caption text.")
         ends[item.track] = item.end
@@ -216,7 +232,7 @@ def routes(store):
             token=uuid4().hex
             folder=store.path.parent/"renders"/key
             folder.mkdir(parents=True,exist_ok=True)
-            encode(store,project,tl,folder/(token+".mp4"),limit=8)
+            encode(store,project,tl,folder/(token+".mp4"),limit=None)
             result["url"]=f"/api/projects/{key}/renders/{token}"
         return result
 

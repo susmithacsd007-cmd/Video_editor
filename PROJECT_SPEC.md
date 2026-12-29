@@ -16,3 +16,7 @@ A beginner can import local media, analyse speech and images, compare editing ch
 10. Run the faculty sequence from import to export in Chrome, including style, approval, manual edits, history, references and the lab.
 
 The app never uses assistant text as a shell command. Local analysis and optional classifier suggestions are advisory. See README.md for the current limits.
+
+## Studio revision acceptance
+
+An already placed source must expose reviewable cuts when analysis finishes without a reload. Selecting a boundary must leave the timeline unchanged until Split. Individual adjusted ranges and batches must be reversible. Saved effects and speech-aware mixing must render through the same composition used for download. Manual tracks stay independent.

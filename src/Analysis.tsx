@@ -6,7 +6,7 @@ import './analysis.css'
 type Report=components['schemas']['Report']
 const stamp=(t:number)=>Math.floor(t/60)+':'+(t%60).toFixed(2).padStart(5,'0')
 
-export function Analysis({url,seek}:{url:string,seek:(t:number)=>void}){
+export function Analysis({url,seek,reportReady}:{reportReady:(report:Report)=>void,url:string,seek:(t:number)=>void}){
   const [result,set]=useState<Report>()
   const [filter,choose]=useState('')
   const [error,fail]=useState('')
@@ -26,6 +26,7 @@ export function Analysis({url,seek}:{url:string,seek:(t:number)=>void}){
       const report:Report=await response.json()
       if(ctrl.signal.aborted)return
       set(report)
+      reportReady(report)
       if(report.status==='running')timer.current=window.setTimeout(()=>load(),800)
       else wait(false)
     }catch{
@@ -47,7 +48,7 @@ export function Analysis({url,seek}:{url:string,seek:(t:number)=>void}){
       return
     }
     if(result?.status!=='done'){respond('Choose Analyse source first.');return}
-    const kind=/pause|quiet|silen/.test(q)?'Silence':/scene|shot/.test(q)?'Scene boundary':
+    const kind=/pause|quiet|silen/.test(q)?'Silence':/scene|shot|cut/.test(q)?'Scene boundary':
       /caption|transcri/.test(q)?'Transcript':/speak|voice|speech/.test(q)?'Voice activity':
       /repeat|retake/.test(q)?'Possible repeated take':/blur/.test(q)?'Possible blur':''
     if(!kind){respond('Ask about pauses, scenes, speech, captions, repeats, blur or styles.');return}
@@ -55,7 +56,7 @@ export function Analysis({url,seek}:{url:string,seek:(t:number)=>void}){
     choose(matches.length?kind:'')
     if(matches.length)seek(matches[0].start)
     respond(matches.length?matches.length+' matches. Showing the first at '+stamp(matches[0].start)+'. '+
-      (kind==='Silence'?'Use + Video and review Cuts before removing pauses.':kind==='Transcript'?'Use Add transcript captions to place cues on the timeline.':'Select another result to seek.'):'No matches for '+kind.toLowerCase()+'.')
+      (kind==='Silence'?'Review Cuts on the video track. Quiet spans under 1.2s or overlapping speech are skipped.':kind==='Transcript'?'Use Add transcript captions to place cues on the timeline.':'Select another result to seek.'):'No matches for '+kind.toLowerCase()+'.')
   }
   return <div className="intel">
     <div className="flex items-center justify-between gap-2">

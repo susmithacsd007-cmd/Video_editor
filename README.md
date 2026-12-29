@@ -121,7 +121,7 @@ The controlled fixture has a 5-second cut and two identical spoken phrases. Addi
 
 ## Phase 4 • Suggested cuts
 
-Analyse a source and add it with + Video. If the video was on the timeline before analysis finished, click Refresh suggestions. Proposals exist only for complete candidate ranges inside a video clip. A scene change alone never suggests removing content.
+Analyse a source and add it with + Video. Cuts refresh automatically when the selected video finishes analysis. Refresh suggestions is also available. Proposals exist only for complete candidate ranges inside a video clip. A scene change alone never suggests removing content.
 
 Review each card's file and media ID, source range, timeline position, duration, reason and confidence. Preview cut plays the proposed removal from the source proxy. Approve or reject one card, or select a group and apply one decision. Select all includes every pending card across the project. A batch is a single history entry. Undo and redo restore the clips and review decisions together.
 
@@ -163,7 +163,7 @@ Batch analysis samples up to about 10 frames/s for PySceneDetect and measures au
 
 After analysis, add a video, open Creative choices and compare the six manually authored presets with the three measured categories. The small bars illustrate target spacing over twelve seconds. Category data supplies only pacing. Additional grades, zoom and joins are creative options. Select a target spacing, opening, grade, transition, caption treatment, imported music and explicit cuts. The planner splits near observed scene or voice starts at least 80% of the requested interval apart. It can leave a continuous shot intact. Opening changes rotate the first clip at a detected event. Existing independent audio and captions stay anchored unless replacement is selected.
 
-Review draft lists the proposed order and changes. Preview first 8s renders the beginning of the proposed composition. Neither writes timeline edits. Approve draft checks the revision and recalculates the proposal fingerprint. Approval is one undoable history entry. Undo to compare another style on the same starting timeline. Applying another preset directly builds on existing edits.
+Review draft lists the proposed order and changes. Preview full draft renders the proposed composition including its ending. Neither writes timeline edits. Approve draft checks the revision and recalculates the proposal fingerprint. Approval is one undoable history entry. Undo to compare another style on the same starting timeline. Applying another preset directly builds on existing edits.
 
 ### Verification
 
@@ -207,3 +207,13 @@ Choose portrait 9:16, landscape 16:9 or square 1:1 at project creation. Save tim
 
 Run a single API process. Jobs are in memory, so restarting the API loses job status. Changing the revision hides the old preview. Wait for export before leaving the editor to keep its download link. The basic renderer limits and transition behaviour above still apply.
 
+
+## Studio workflow
+
+1. Import a video and click **+ Video**. Run **Analyse source**. If you analyse first, use **Add analysed video to review cuts**. Selecting a source loads its shot markers.
+2. Click a coral band to review a removal. Preview cut plays the original candidate. Adjust source range uses absolute seconds in the original recording. Approve adjusted cut applies only that range. Batch approval uses the original candidates. Aqua pins select a possible shot change. Refine Playhead (s) and press Split to keep both sides.
+3. Select a clip and open Effects. Save properties writes a history entry. Use Still, Hard cut, Static or zero fade duration to remove individual effects. For titles, add a caption, trim its source length, move it to the opening or ending and choose Rise or Fade in. The caption lane allows one cue at a time.
+4. Import your own authorised music, add it as background music, trim it and save volume, fades and optional speech lowering. Fit saved audio to video restarts the single selected audio range at zero, repeats and trims to the video end. Undo before fitting again. Creative choices can propose this placement before approval.
+5. Timeline playback is for timing. **Export → Render preview** shows the full composition in the central monitor. Download MP4 saves that same file. Use the rendered player's scrubber to inspect effects. Changing the timeline requires a new render.
+
+Keep short demonstrations within 600 seconds and 64 combined video and audio clips. Draft previews now render the entire sequence and can take time. Watch disk space as renders persist locally. No supplied or automatically sourced music is required.

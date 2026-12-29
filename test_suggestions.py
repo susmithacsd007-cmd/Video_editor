@@ -42,6 +42,17 @@ class Decisions(unittest.TestCase):
             self.state=response.json()
         return self.state["timeline"]
 
+    def test_adjust_and_retime(self):
+        clip=self.state["timeline"]["clips"][0]
+        before=self.apply("properties",target=clip["id"],fx={"speed":2})
+        self.assertEqual(self.state["suggestions"][0]["timeline_start"],575000)
+        self.apply("approve",422,suggestions=self.ids()[:1],source_in=3000000,source_out=4000000)
+        after=self.apply("approve",suggestions=self.ids()[:1],source_in=1200000,source_out=2400000)
+        self.assertEqual(after["clips"][1]["start"],600000)
+        self.assertEqual(after["clips"][1]["source_in"],2400000)
+        self.assertEqual(self.apply("undo"),before)
+        self.assertEqual(self.apply("redo"),after)
+
     def test_batch(self):
         self.apply("duplicate",target=self.state["timeline"]["clips"][0]["id"])
         before=self.state["timeline"]

@@ -51,7 +51,7 @@ export function Library({project,close}:{project:Project,close:()=>void}){
     <header className="projectbar"><div className="flex items-center gap-5">
       <button disabled={!!status} onClick={close} aria-label="Back to projects"><ArrowLeft/>Simple</button>
       <span className="truncate">/　{project.name}</span><span className="ml-auto">{project.aspect}</span>
-    </div></header>
+    <div id="commands" className="tools"/></div></header>
     <main className="workspace">
       <aside className="min-w-0">
         <h2>Media <span>{assets.length}</span></h2>

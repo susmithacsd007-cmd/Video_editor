@@ -28,7 +28,7 @@ export function Creative({url,assets,source,state,apply,stop,busy}:{
     const values=new FormData(form)
     const payload={action:'creative',revision:state.revision,suggestions:values.getAll('cuts'),
       choice:{style:style.name,pace:Number(values.get('pace')),opening:values.get('opening'),
-        grade:values.has('grade'),captions:values.get('captions'),join:values.get('join'),music:values.get('music')}}
+        intro:values.get('intro'),ending:values.get('ending'),grade:values.has('grade'),captions:values.get('captions'),join:values.get('join'),music:values.get('music')}}
     stop();wait(true);fail('');show(undefined)
     try{
       const r=await fetch(url+'/draft?preview='+preview,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})
@@ -61,14 +61,16 @@ export function Creative({url,assets,source,state,apply,stop,busy}:{
             <label>Target shot (s)<input name="pace" type="number" min=".5" max="600" step="any" defaultValue={Math.max(.5,style.pace)}/></label>
             <label>Opening<select name="opening"><option value="keep">Original order</option><option value="speech">Later voice start</option><option value="scene">Next scene first</option></select></label>
             <label>Captions<select name="captions"><option value="keep">Keep current</option><option value="style">Styled transcript</option><option value="plain">Plain transcript</option></select></label>
-            <label>Join<select name="join" defaultValue={style.transition||'keep'}>{['keep','cut','fade','dissolve'].map(v=><option key={v}>{v}</option>)}</select></label>
+            <label>Intro<select name="intro"><option>keep</option><option>fade</option><option value="push">Zoom in</option><option value="focus">Blur to clear</option></select></label>
+            <label>Ending<select name="ending"><option>keep</option><option>fade</option><option value="pull">Zoom out</option></select></label>
+            <label>Join<select name="join" defaultValue={style.transition||'keep'}>{['keep','cut','fade','dissolve','slide','flash'].map(v=><option key={v}>{v}</option>)}</select></label>
             <label>Music<select name="music"><option value="">Keep audio lane</option>{assets.filter(a=>a.music).map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</select></label>
             <label><input type="checkbox" name="grade" defaultChecked={!!style.saturation}/>Grade & alternating zoom</label>
           </div>
           {state.suggestions.map(s=><label className="flex gap-2" key={s.id}>
             <input type="checkbox" name="cuts" value={s.id}/>Cut at {s.timeline_start/1e6}s · {s.reason}
           </label>)}
-          <div className="tools mt-3"><button>Review draft</button><button value="preview">Preview first 8s</button></div>
+          <div className="tools mt-3"><button>Review draft</button><button value="preview">Preview full draft</button></div>
         </form>}
         {pending&&<p>Preparing draft…</p>}
         {draft&&<>

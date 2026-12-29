@@ -399,7 +399,19 @@ export interface components {
              * @default keep
              * @enum {string}
              */
-            join: "keep" | "cut" | "fade" | "dissolve";
+            join: "keep" | "cut" | "fade" | "dissolve" | "slide" | "flash";
+            /**
+             * Intro
+             * @default keep
+             * @enum {string}
+             */
+            intro: "keep" | "fade" | "push" | "focus";
+            /**
+             * Ending
+             * @default keep
+             * @enum {string}
+             */
+            ending: "keep" | "fade" | "pull";
             /**
              * Music
              * @default
@@ -443,7 +455,7 @@ export interface components {
              * Action
              * @enum {string}
              */
-            action: "add" | "split" | "trim" | "move" | "earlier" | "later" | "duplicate" | "delete" | "caption" | "undo" | "redo" | "approve" | "reject" | "properties" | "transcribe" | "creative";
+            action: "add" | "split" | "fit" | "trim" | "move" | "earlier" | "later" | "duplicate" | "delete" | "caption" | "undo" | "redo" | "approve" | "reject" | "properties" | "transcribe" | "creative";
             choice?: components["schemas"]["Choice"] | null;
             /**
              * Token
@@ -643,7 +655,30 @@ export interface components {
              * @default cut
              * @enum {string}
              */
-            transition: "cut" | "dissolve" | "fade";
+            transition: "cut" | "dissolve" | "fade" | "slide" | "flash";
+            /**
+             * Motion
+             * @default still
+             * @enum {string}
+             */
+            motion: "still" | "push" | "pull" | "focus";
+            /**
+             * Title
+             * @default static
+             * @enum {string}
+             */
+            title: "static" | "rise" | "fade";
+            /**
+             * Speed
+             * @default 1
+             * @enum {unknown}
+             */
+            speed: 0.5 | 1 | 2;
+            /**
+             * Duck
+             * @default false
+             */
+            duck: boolean;
             /**
              * Seconds
              * @default 0.4
@@ -775,6 +810,8 @@ export interface components {
             end: number;
             /** Timeline Start */
             timeline_start: number;
+            /** Timeline End */
+            timeline_end: number;
             /**
              * Operation
              * @default ripple_cut

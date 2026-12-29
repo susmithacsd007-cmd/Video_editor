@@ -56,3 +56,57 @@ body:has(.workspace){background:#0d0e10}
 @media(max-width:1100px){.workspace{grid-template-columns:200px minmax(0,1fr) 310px;gap:7px;width:98%}.workspace .studio nav svg{display:none}}
 @media(max-width:900px){.workspace{grid-template-columns:1fr}.workspace>aside,.monitor{height:auto;max-height:540px}}
 
+
+/* Desktop editing surface */
+.projectIcon{display:grid;place-items:center;flex:none;width:52px;height:58px;border-radius:12px;color:#142024;font-size:21px;letter-spacing:-.04em}
+.card{gap:16px;font-size:18px}
+.card:hover{border-color:#89948a}
+.projectbar>div{gap:14px;flex-wrap:wrap}
+.projectbar .truncate{color:white;font-size:18px;font-weight:620;max-width:38vw}
+#commands button{font-size:15px;font-weight:550;color:#f2f3f6;padding:9px 14px}
+#commands button:last-child{background:#ccfc70;color:#162008}
+#commands span{color:#b2c6ae;margin-right:8px}
+.workspace{font-size:16px;gap:8px;margin:8px auto;width:calc(100% - 16px)}
+.workspace>aside,.workspace>.monitor,.workspace>.timeline{border-radius:10px;background:#181b20;padding:12px}
+.workspace .monitor{background:#121418}
+.workspace h2{font-size:19px}
+.workspace :is(.tools,label,input,select,summary,.asset,.lanes,.piece,h3),.workspace .tools button,.workspace .studio nav button,.workspace .studio .intel button,.workspace .studio .creative .grid button{font-size:14px;line-height:1.45}
+.workspace :is(p,span),.workspace .studio :is(p,span,small,strong,summary),.workspace .studio .proposal label strong,.workspace .asset span,.workspace .drop span,.workspace .ruler span{font-size:14px}
+.workspace p,.workspace span{color:#bdc3cb}
+.workspace .tools button{padding:7px 9px}
+.workspace .studio{padding-top:0;scroll-padding-top:88px}
+.workspace .studio nav{background:#181b20;gap:5px;justify-content:start}
+.workspace .studio nav button{flex:auto;justify-content:center;padding:8px 5px}
+.workspace .studio .panel,.workspace .studio .intel,.workspace .studio .review{border-radius:8px;margin:12px 0}
+.workspace .studio .intel strong,.workspace .studio .review>div>strong,.studio form.panel strong{font-size:16px}
+.workspace .monitor>video,.workspace .monitor>.aspect-video{height:clamp(226px,36vh,560px)}
+.workspace .monitor>video.rendered{height:clamp(275px,42vh,640px)}
+.workspace .timeline .piece{line-height:38px}
+.workspace .timeline .row{background-color:#101216}
+.timeline .keyline{font-size:14px;color:#bcc4cb;margin-top:9px}
+.timeline .cutMark,.timeline .shotMark{position:absolute;padding:0;border-radius:2px}
+.timeline .cutMark{top:19px;height:22px;background:repeating-linear-gradient(115deg,#ff836aab 0 4px,#642723b0 4px 9px);border:1px solid #ff967f}
+.timeline .shotMark{top:0;height:16px;width:14px;transform:translateX(-50%);background:#66f1d5;clip-path:polygon(0 0,100% 0,100% 55%,50% 100%,0 55%)}
+.timeline .needle{box-shadow:0 0 4px #101214}
+.workspace .timeline .tools button:hover:not(:disabled),#commands button:hover{outline:1px solid #ccfc70}
+.workspace .proposal:focus-within,.studio .exportBox:focus-within{border-color:#ccfc70}
+@media(min-width:901px){
+ .workspace{grid-template-columns:clamp(195px,18vw,300px) minmax(0,1fr) clamp(325px,28vw,470px)}
+ .workspace>aside,.workspace>.monitor{height:clamp(460px,calc(100vh - 408px),910px)}
+ .workspace .monitor>video,.workspace .monitor>.aspect-video{height:clamp(230px,calc(100vh - 620px),690px)}
+ .workspace .monitor>video.rendered{height:clamp(275px,calc(100vh - 565px),750px)}
+}
+@media(max-width:900px){
+ .workspace{grid-template-columns:minmax(0,1fr) minmax(0,1.35fr)}
+ .workspace .monitor{grid-row:1;grid-column:1/-1;max-height:none}
+ .workspace .timeline{grid-row:2}
+ .workspace>aside{max-height:65vh}
+ .projectbar .truncate{max-width:54vw}
+ #commands{width:100%}
+ #commands span{margin-right:auto}
+}
+@media(max-width:560px){
+ .workspace{grid-template-columns:1fr}
+ .workspace>aside{max-height:none}
+ #commands button{padding:6px}
+}

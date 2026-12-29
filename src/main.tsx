@@ -74,8 +74,8 @@ function Dashboard(){
         <p>Your projects will appear here, saved on this computer.</p></article>:
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{items.map(p=>
         <button key={p.id} className="card" onClick={()=>select(p)}>
-          <Film/><div className="min-w-0 text-left"><div className="truncate">{p.name}</div>
-          <span>{p.aspect} · {p.created_at.slice(0,10)}</span></div><ArrowUpRight className="ml-auto"/>
+          <b className="projectIcon" style={{backgroundColor:'hsl('+parseInt(p.id.slice(-4),16)%360+' 48% 76%)'}}>{p.name.slice(0,2).toUpperCase()}</b><div className="min-w-0 text-left"><div className="truncate">{p.name}</div>
+          <span>{p.aspect} · {p.created_at.slice(0,10)} · #{p.id.slice(-5)}</span></div><ArrowUpRight className="ml-auto"/>
         </button>)}</div>}
     </main>
     {creating&&<dialog ref={d=>{if(d&&!d.open)d.showModal()}} onCancel={()=>{create(false);select(null)}}>

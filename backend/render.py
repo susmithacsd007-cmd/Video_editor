@@ -1,5 +1,6 @@
 """One composition for the review player and the exported file."""
 import logging
+import json
 import time
 import re
 from concurrent.futures import ThreadPoolExecutor
@@ -18,6 +19,25 @@ from .timeline import Timeline, require
 slot = Semaphore(1)
 
 
+def speech_ranges(store,videos):
+    spans=[]
+    reports={}
+    for c in videos:
+        if c.fx.mute or not c.fx.volume:
+            continue
+        if c.media not in reports:
+            rows=store.query("SELECT result FROM reports WHERE asset=?",(c.media,))
+            reports[c.media]=json.loads(rows[0]["result"])["events"] if rows else []
+        for event in reports[c.media]:
+            if event["kind"] not in ("Voice activity","Transcript"):
+                continue
+            a=max(c.source_in,round(event["start"]*1e6))
+            b=min(c.source_out,round(event["end"]*1e6))
+            if a<b:
+                spans.append((c.at(a)/1e6,c.at(b)/1e6))
+    return spans
+
+
 def encode(store, project, timeline, output, limit=None, progress=None):
     assets={a["id"]:a for a in store.library(project["id"])}
     clips=timeline.clips
@@ -32,6 +52,7 @@ def encode(store, project, timeline, output, limit=None, progress=None):
     layer="base"
     audio=["bed"]
     videos=[c for c in clips if c.track=="video"]
+    voices=speech_ranges(store,videos) if any(c.fx.duck for c in clips) else []
     index=0
     with tempfile.TemporaryDirectory() as tmp:
         for i,c in enumerate(clips):
@@ -42,7 +63,7 @@ def encode(store, project, timeline, output, limit=None, progress=None):
             args+=["-threads","1","-protocol_whitelist","file","-i",str(path)]
             start=c.start/1e6
             a,b=c.source_in/1e6,c.source_out/1e6
-            d=b-a
+            d=(c.end-c.start)/1e6
             f=c.fx
             if c.track=="video":
                 j=videos.index(c)
@@ -56,14 +77,23 @@ def encode(store, project, timeline, output, limit=None, progress=None):
                     fade=max(fade,min(f.seconds/2,d))
                 if outgoing and nxt.fx.transition=="fade":
                     tail=max(tail,min(nxt.fx.seconds/2,d))
-                hold=min(nxt.fx.seconds,(nxt.end-nxt.start)/1e6) if outgoing and nxt.fx.transition=="dissolve" else 0
+                hold=min(nxt.fx.seconds,(nxt.end-nxt.start)/1e6) if outgoing and nxt.fx.transition in ("dissolve","slide") else 0
                 rotation={0:"null",90:"transpose=clock",180:"hflip,vflip",270:"transpose=cclock"}[f.rotation]
                 x,y=(1-f.crop_x/50)/f.zoom,(1-f.crop_y/50)/f.zoom
-                chain=[f"[{index}:V:0]trim=start={a}:end={b}","setpts=PTS-STARTPTS","fps=30",
+                chain=[f"[{index}:V:0]trim=start={a}:end={b}",f"setpts=(PTS-STARTPTS)/{f.speed}","fps=30",
                        rotation,f"crop=max(2\\,trunc(iw*{x}/2)*2):max(2\\,trunc(ih*{y}/2)*2)",
                        f"scale={w}:{h}:force_original_aspect_ratio=decrease:force_divisible_by=2",
                        f"pad={w}:{h}:(ow-iw)/2:(oh-ih)/2","setsar=1",
                        f"eq=brightness={f.brightness}:contrast={f.contrast}:saturation={f.saturation}"]
+                if f.motion in ("push","pull"):
+                    progress_expr=f"min(1,on/{max(1,round(d*30)-1)})"
+                    z="1+.16*"+progress_expr if f.motion=="push" else "1.16-.16*"+progress_expr
+                    chain.append(f"zoompan=z='{z}':x='iw/2-iw/zoom/2':y='ih/2-ih/zoom/2':d=1:s={w}x{h}:fps=30")
+                elif f.motion=="focus":
+                    chain.append(f"split[clean{i}][soft{i}];[soft{i}]gblur=sigma=14[blur{i}];"
+                                 f"[blur{i}][clean{i}]blend=all_expr='A+(B-A)*min(1,T/{min(d,.8)})'")
+                if incoming and f.transition=="flash":
+                    chain.append(f"fade=in:d={min(d,f.seconds)}:color=white")
                 if fade:
                     chain.append(f"fade=in:d={fade}")
                 if tail:
@@ -73,12 +103,21 @@ def encode(store, project, timeline, output, limit=None, progress=None):
                     chain.append(f"fade=in:d={min(f.seconds,d)}:alpha=1")
                 chain.append(f"setpts=PTS+{start}/TB[v{i}]")
                 filters.append(",".join(chain))
-                filters.append(f"[{layer}][v{i}]overlay=eof_action=pass:enable='gte(t,{start})*lt(t,{start+d+hold})'[m{i}]")
+                slide=""
+                if incoming and f.transition=="slide":
+                    slide=f"x='W*pow(max(0,1-(t-{start})/{min(d,f.seconds)}),2)':"
+                filters.append(f"[{layer}][v{i}]overlay={slide}eof_action=pass:enable='gte(t,{start})*lt(t,{start+d+hold})'[m{i}]")
                 layer=f"m{i}"
             if assets[c.media]["audio"] and not f.mute:
                 chain=[f"[{index}:a:0]aresample=48000:async=1:first_pts=0",
                        "aformat=channel_layouts=stereo",f"atrim=start={a}:end={b}",
                        "asetpts=PTS-STARTPTS",f"volume={f.volume}"]
+                if f.speed!=1:
+                    chain.append(f"atempo={f.speed}")
+                if c.track=="audio" and f.duck:
+                    intervals=[f"between(t,{x-start:.6f},{y-start:.6f})" for x,y in voices if x<start+d and y>start]
+                    if intervals:
+                        chain.append("volume=0.25:enable='"+"+".join(intervals)+"'")
                 if f.audio_in:
                     chain.append(f"afade=in:d={min(d,f.audio_in)}")
                 if f.audio_out:
@@ -92,6 +131,11 @@ def encode(store, project, timeline, output, limit=None, progress=None):
                 continue
             f=c.fx
             y={"top":"h*0.08","middle":"(h-text_h)/2","bottom":"h*0.92-text_h"}[f.position]
+            if f.title!="static":
+                phase=f"min(1,(t-{c.start/1e6})/{min(.45,(c.end-c.start)/2e6)})"
+                if f.title=="rise":
+                    y=f"'{y}+48*(1-{phase})'"
+                y+=f":alpha='{phase}'"
             filename=f"caption{i}.txt"
             lines=textwrap.wrap(c.text,max(8,int(w/(f.size*.62))))
             Path(tmp,filename).write_text("\n".join(lines),encoding="utf8")

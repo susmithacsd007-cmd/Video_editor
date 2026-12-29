@@ -21,3 +21,7 @@ GET /api/health reports SQLite and FFmpeg availability. GET /api/sample.mp4 crea
 | POST | /renders?revision=N | Blocking render used in integration tests |
 
 Analysis uses seconds. Timeline commands use integer microseconds. Refresh stale revisions on 409. Resolve invalid ranges or missing prerequisites on 422. No assistant input is executed as code.
+
+## Studio command extensions
+
+On the existing timeline endpoint, approve accepts source_in and source_out in integer microseconds for exactly one current suggestion. Both bounds must be inside its clip and overlap the candidate. Suggestions now include timeline_end. The fit action requires a single audio clip and video. Video properties support speed (0.5, 1 or 2), motion (still, push, pull or focus) and slide or flash joins. Caption title accepts static, rise or fade. Audio duck uses detected speech. Creative choices accept intro (keep, push, focus or fade) and ending (keep, pull or fade). Preview renders the full draft.

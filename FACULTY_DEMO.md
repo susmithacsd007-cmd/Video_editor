@@ -11,3 +11,7 @@ Allow five minutes plus CPU processing. Complete INSTALL.md beforehand. Confirm 
 7. Open Learning Lab. Show a timestamp, features and rules. Do not label the finished sample as raw footage. Use an authorised original recording for genuine labels. Demonstrate the isolated software test with python -m unittest test_learning. Run python -m backend.learning prepare to show the actual data gate. No real performance estimate is available.
 
 If the machine lacks a Windows voice, import a team-owned narrated video manually. If transcription is unavailable, check the configured model path and repeat analysis. Keep export and timeline editing available even without the model.
+
+## Additional studio checks
+
+Place the sample before analysis. Select an aqua pin, tweak the playhead, split and undo. Compare a coral band with its original source preview. Adjust the proposed bounds, approve and undo. In Creative choices compare a fade opening with blur to clear. Set a fade ending and preview the full draft before approving. Open Export and render to inspect the saved result in the large monitor.

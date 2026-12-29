@@ -16,6 +16,7 @@ class Suggestion(BaseModel):
     start: int
     end: int
     timeline_start: int
+    timeline_end: int
     operation: Literal["ripple_cut"] = "ripple_cut"
     reason: str
     confidence: Literal["low", "medium", "high"]
@@ -85,7 +86,7 @@ def proposals(db,key,timeline,revision):
             token=digest(identity,clip.id,revision)
             preview=f"/api/projects/{key}/media/{clip.media}/preview.mp4#t={a:.6f},{b:.6f}"
             result[token]=(Suggestion(id=token,media=clip.media,clip=clip.id,start=start,end=end,
-                timeline_start=clip.start+start-clip.source_in,reason=reason,
+                timeline_start=clip.at(start),timeline_end=clip.at(end),reason=reason,
                 confidence=confidence,preview=preview),identity)
     return result
 
@@ -103,7 +104,14 @@ def decide(db,key,timeline,cmd):
     ranges=defaultdict(list)
     for token in ids:
         item=current[token][0]
-        ranges[item.clip].append((item.start,item.end))
+        a,b=item.start,item.end
+        if cmd.source_in is not None or cmd.source_out is not None:
+            clip=next(c for c in timeline.clips if c.id==item.clip)
+            a,b=cmd.source_in,cmd.source_out
+            if (len(ids)!=1 or cmd.action!="approve" or a is None or b is None or
+                not clip.source_in<=a<b<=clip.source_out or a>=item.end or b<=item.start):
+                raise HTTPException(422,"Choose one overlapping range within the suggested clip.")
+        ranges[item.clip].append((a,b))
     output=[]
     shift=0
     for clip in timeline.clips:
@@ -122,8 +130,8 @@ def decide(db,key,timeline,cmd):
                     "id":uuid4().hex if cuts else clip.id,
                     "origin":(clip.origin or clip.id) if cuts else clip.origin,
                     "source_in":cursor,"source_out":a,
-                    "start":clip.start+cursor-clip.source_in-shift}))
-            shift+=b-a
+                    "start":clip.at(cursor)-shift}))
+            shift+=clip.at(b)-clip.at(a)
             cursor=b
     timeline.clips=output
     return targets
